@@ -43,6 +43,28 @@ doctools pdf unlock locked.pdf -p "s3cret"
 
 Run `doctools pdf <command> --help` for every option.
 
+## Web UI
+
+A Next.js app in `web/` for the same tool: drop a PDF, click page thumbnails (Shift-click for a range)
+or type pages, choose **Remove selected** or **Keep only selected**, and save. Password-protected PDFs
+prompt for the password. Everything runs on `localhost`; the server calls the same Python `doctools`
+package, so the UI and terminal always behave the same.
+
+```powershell
+cd web
+npm install          # needs npm registry access once; also copies the pdf.js worker into public/
+npm run build
+npm start            # http://localhost:3100
+```
+
+Use `npm run dev` while changing the UI. Python and `pypdf[crypto]` must be installed
+(`pip install -r requirements.txt`). Optional environment variables:
+
+| Variable          | Default                  | Purpose                                   |
+|-------------------|--------------------------|-------------------------------------------|
+| `DOCTOOLS_PYTHON` | `python`                 | Python executable used to run `doctools`  |
+| `DOCTOOLS_ROOT`   | parent folder of `web/`  | Folder that contains the `doctools` package |
+
 ## Layout
 
 ```
@@ -53,6 +75,10 @@ doctools/
   pdf/
     operations.py PDF logic, no argument parsing (reusable from other code)
     cli.py        `doctools pdf ...` commands
+web/
+  app/api/pdf/    HTTP routes that run `python -m doctools pdf ...`
+  components/     UI components (PdfPagePicker)
+  lib/            doctools runner and page-range helpers
 ```
 
 ## Adding a format (e.g. Word)

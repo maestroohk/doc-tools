@@ -15,3 +15,5 @@ next-env.d.ts
 
 *.pdf
 !samples/*.pdf
+
+web/public/pdf.worker.min.mjs
