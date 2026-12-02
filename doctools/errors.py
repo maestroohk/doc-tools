@@ -1,0 +1,2 @@
+class DocToolsError(Exception):
+    pass

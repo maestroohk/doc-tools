@@ -1,0 +1,167 @@
+import argparse
+import json
+from dataclasses import asdict
+from pathlib import Path
+
+from doctools.common import parse_ranges, parse_sequence, require_file, resolve_output
+from doctools.errors import DocToolsError
+from doctools.pdf import operations as ops
+
+PAGE_HELP = "1-based pages: '3', '2,5', '4-9', '10-' (to end), '-3' (up to 3)"
+
+
+def _load(args: argparse.Namespace):
+    return ops.open_pdf(require_file(args.input, ".pdf"), args.password)
+
+
+def _output(args: argparse.Namespace, suffix: str) -> Path:
+    return resolve_output(args.output, args.input, suffix, args.force)
+
+
+def _report(path: Path, reader, kept: int) -> None:
+    total = ops.page_count(reader)
+    print(f"Saved {path} ({kept} of {total} pages)")
+
+
+def cmd_info(args: argparse.Namespace) -> None:
+    details = ops.info(require_file(args.input, ".pdf"), args.password)
+    if args.json:
+        print(json.dumps({**asdict(details), "path": str(details.path)}))
+        return
+    print(f"File:      {details.path}")
+    print(f"Pages:     {details.pages}")
+    print(f"Encrypted: {'yes' if details.encrypted else 'no'}")
+    for key, value in details.metadata.items():
+        print(f"{key + ':':<11}{value}")
+
+
+def cmd_text(args: argparse.Namespace) -> None:
+    reader = _load(args)
+    pages = parse_ranges(args.pages, ops.page_count(reader)) if args.pages else range(1, ops.page_count(reader) + 1)
+    text = ops.extract_text(reader, pages)
+    if args.output:
+        resolve_output(args.output, args.input, "text", args.force).write_text(text, encoding="utf-8")
+        print(f"Saved {args.output}")
+    else:
+        print(text)
+
+
+def cmd_remove(args: argparse.Namespace) -> None:
+    reader = _load(args)
+    total = ops.page_count(reader)
+    removed = set(parse_ranges(args.pages, total))
+    kept = [n for n in range(1, total + 1) if n not in removed]
+    _report(ops.write_pages(reader, kept, _output(args, "trimmed")), reader, len(kept))
+
+
+def cmd_keep(args: argparse.Namespace) -> None:
+    reader = _load(args)
+    kept = parse_ranges(args.pages, ops.page_count(reader))
+    _report(ops.write_pages(reader, kept, _output(args, "trimmed")), reader, len(kept))
+
+
+def cmd_reorder(args: argparse.Namespace) -> None:
+    reader = _load(args)
+    order = parse_sequence(args.order, ops.page_count(reader))
+    _report(ops.write_pages(reader, order, _output(args, "reordered")), reader, len(order))
+
+
+def cmd_rotate(args: argparse.Namespace) -> None:
+    reader = _load(args)
+    total = ops.page_count(reader)
+    pages = set(parse_ranges(args.pages, total)) if args.pages else set(range(1, total + 1))
+    _report(ops.rotate(reader, pages, args.degrees, _output(args, "rotated")), reader, total)
+
+
+def cmd_merge(args: argparse.Namespace) -> None:
+    sources = []
+    for item in args.inputs:
+        path_text, spec = item, ""
+        if "@" in item and not Path(item).is_file():
+            path_text, spec = item.rsplit("@", 1)
+        reader = ops.open_pdf(require_file(Path(path_text), ".pdf"), args.password)
+        total = ops.page_count(reader)
+        sources.append((reader, parse_sequence(spec, total) if spec else list(range(1, total + 1))))
+    if len(sources) < 2:
+        raise DocToolsError("Merge needs at least two inputs")
+    if args.output.exists() and not args.force:
+        raise DocToolsError(f"{args.output} already exists; pass --force to overwrite")
+    path = ops.merge(sources, args.output)
+    print(f"Saved {path} ({sum(len(p) for _, p in sources)} pages from {len(sources)} files)")
+
+
+def cmd_split(args: argparse.Namespace) -> None:
+    reader = _load(args)
+    total = ops.page_count(reader)
+    if args.ranges:
+        groups = [parse_sequence(group, total) for group in args.ranges.split(";")]
+    else:
+        groups = [list(range(start, min(start + args.every, total + 1))) for start in range(1, total + 1, args.every)]
+    output_dir = args.output or args.input.with_name(f"{args.input.stem}-split")
+    for path in ops.split(reader, groups, output_dir, args.input.stem):
+        print(f"Saved {path}")
+
+
+def cmd_protect(args: argparse.Namespace) -> None:
+    reader = _load(args)
+    path = ops.set_password(reader, args.new_password, _output(args, "protected"))
+    print(f"Saved {path} (password protected)")
+
+
+def cmd_unlock(args: argparse.Namespace) -> None:
+    reader = _load(args)
+    path = ops.set_password(reader, None, _output(args, "unlocked"))
+    print(f"Saved {path} (no password)")
+
+
+def _command(sub, name: str, help_text: str, handler, output_help: str = "Output file") -> argparse.ArgumentParser:
+    parser = sub.add_parser(name, help=help_text, description=help_text)
+    parser.add_argument("input", type=Path, help="Source PDF")
+    parser.add_argument("-o", "--output", type=Path, help=output_help)
+    parser.add_argument("-p", "--password", help="Password to open an encrypted PDF")
+    parser.add_argument("--force", action="store_true", help="Overwrite existing output")
+    parser.set_defaults(handler=handler)
+    return parser
+
+
+def register(formats: argparse._SubParsersAction) -> None:
+    parser = formats.add_parser("pdf", help="Read and modify PDF files", description="Read and modify PDF files.")
+    sub = parser.add_subparsers(dest="command", metavar="COMMAND", required=True)
+
+    _command(sub, "info", "Show page count, encryption and metadata", cmd_info).add_argument(
+        "--json", action="store_true", help="Print as JSON"
+    )
+
+    _command(sub, "text", "Extract text (to screen, or a file with -o)", cmd_text, "Text file to write").add_argument(
+        "--pages", help=PAGE_HELP
+    )
+
+    _command(sub, "remove", "Remove pages and save", cmd_remove).add_argument("pages", help=PAGE_HELP)
+
+    _command(sub, "keep", "Keep only these pages and save", cmd_keep).add_argument("pages", help=PAGE_HELP)
+
+    _command(sub, "reorder", "Save pages in a new order (pages may repeat)", cmd_reorder).add_argument(
+        "order", help="New order, e.g. '3,1-2,4-'"
+    )
+
+    rotate = _command(sub, "rotate", "Rotate pages and save", cmd_rotate)
+    rotate.add_argument("degrees", type=int, help="90, 180, 270 or negative")
+    rotate.add_argument("--pages", help=f"{PAGE_HELP} (default: all)")
+
+    merge = sub.add_parser("merge", help="Join several PDFs into one", description="Join several PDFs into one.")
+    merge.add_argument("inputs", nargs="+", help="PDFs in order; append @pages to take only some, e.g. a.pdf@1-3")
+    merge.add_argument("-o", "--output", type=Path, required=True, help="Merged PDF")
+    merge.add_argument("-p", "--password", help="Password shared by encrypted inputs")
+    merge.add_argument("--force", action="store_true", help="Overwrite existing output")
+    merge.set_defaults(handler=cmd_merge)
+
+    split = _command(sub, "split", "Split into several PDFs", cmd_split, "Folder for the parts")
+    how = split.add_mutually_exclusive_group()
+    how.add_argument("--every", type=int, default=1, help="Pages per part (default: 1)")
+    how.add_argument("--ranges", help="Parts separated by ';', e.g. '1-3;4-8;9-'")
+
+    _command(sub, "protect", "Save a password-protected copy", cmd_protect).add_argument(
+        "new_password", help="Password required to open the new file"
+    )
+
+    _command(sub, "unlock", "Save a copy without a password (needs -p)", cmd_unlock)
