@@ -1,10 +1,12 @@
 import argparse
 import json
+import sys
 from dataclasses import asdict
 from pathlib import Path
 
 from doctools.common import parse_ranges, parse_sequence, require_file, resolve_output
 from doctools.errors import DocToolsError
+from doctools.pdf import ocr
 from doctools.pdf import operations as ops
 
 PAGE_HELP = "1-based pages: '3', '2,5', '4-9', '10-' (to end), '-3' (up to 3)"
@@ -130,6 +132,27 @@ def cmd_images(args: argparse.Namespace) -> None:
     _report_parts(written, output, "images")
 
 
+def cmd_ocr(args: argparse.Namespace) -> None:
+    reader = _load(args)
+    pages = parse_ranges(args.pages, ops.page_count(reader)) if args.pages else None
+    output = _output(args, "searchable")
+
+    def progress(done: int, total: int) -> None:
+        print(f"Read page {done} of {total}", file=sys.stderr, flush=True)
+
+    result = ocr.make_searchable(
+        args.input, output, pages, lang=args.lang, dpi=args.dpi, redo=args.redo,
+        password=args.password, progress=progress,
+    )
+    note = f"; skipped {len(result.skipped)} that already had text" if result.skipped else ""
+    print(f"Saved {output} (read text on {len(result.read)} pages{note})")
+
+
+def cmd_ocr_langs(args: argparse.Namespace) -> None:
+    langs = ocr.languages()
+    print(json.dumps(langs) if args.json else "\n".join(langs))
+
+
 def cmd_protect(args: argparse.Namespace) -> None:
     reader = _load(args)
     path = ops.set_password(reader, args.new_password, _output(args, "protected"))
@@ -201,6 +224,16 @@ def register(formats: argparse._SubParsersAction) -> None:
     images.add_argument("--dpi", type=int, default=300, help="Resolution when rendering (default: 300)")
     images.add_argument("--quality", type=int, default=90, help="JPEG quality 1-95 (default: 90)")
     images.add_argument("--zip", action="store_true", help="Save the images in one .zip instead of a folder")
+
+    ocr_cmd = _command(sub, "ocr", "Make a scanned PDF searchable (adds an invisible text layer)", cmd_ocr)
+    ocr_cmd.add_argument("--pages", help=f"{PAGE_HELP} (default: all)")
+    ocr_cmd.add_argument("--lang", default="eng", help="Tesseract language(s), e.g. 'eng' or 'eng+fra' (default: eng)")
+    ocr_cmd.add_argument("--dpi", type=int, default=300, help="Resolution used for reading (default: 300)")
+    ocr_cmd.add_argument("--redo", action="store_true", help="Also read pages that already have text")
+
+    langs = sub.add_parser("ocr-langs", help="List installed OCR languages", description="List installed OCR languages.")
+    langs.add_argument("--json", action="store_true", help="Print as JSON")
+    langs.set_defaults(handler=cmd_ocr_langs)
 
     _command(sub, "protect", "Save a password-protected copy", cmd_protect).add_argument(
         "new_password", help="Password required to open the new file"

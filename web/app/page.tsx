@@ -1,12 +1,13 @@
-import ToolTabs from "@/components/ToolTabs";
+import ToolGallery from "@/components/ToolGallery";
 
 export default function Home() {
   return (
-    <main className="shell">
-      <header className="masthead">
-        <h1>doctools</h1>
+    <>
+      <header className="page-head">
+        <h1>Document tools</h1>
+        <p>Pick a tool. Files are processed on this computer and never uploaded anywhere.</p>
       </header>
-      <ToolTabs />
-    </main>
+      <ToolGallery />
+    </>
   );
 }
