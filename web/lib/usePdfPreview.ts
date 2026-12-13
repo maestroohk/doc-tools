@@ -1,9 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-
-export const THUMB_WIDTH = 160;
+import { ThumbSource } from "@/lib/thumbs";
 
 export type Status = { kind: "info" | "error" | "ok"; text: string } | null;
 
@@ -11,18 +10,6 @@ export async function loadPdf(bytes: ArrayBuffer, password?: string): Promise<PD
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
   return pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)), password }).promise;
-}
-
-async function renderThumb(doc: PDFDocumentProxy, number: number): Promise<string> {
-  const page = await doc.getPage(number);
-  const base = page.getViewport({ scale: 1 });
-  const viewport = page.getViewport({ scale: (THUMB_WIDTH * 2) / base.width });
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.ceil(viewport.width);
-  canvas.height = Math.ceil(viewport.height);
-  await page.render({ canvas, viewport }).promise;
-  page.cleanup();
-  return canvas.toDataURL("image/jpeg", 0.8);
 }
 
 /** Loads a dropped PDF in the browser and renders page thumbnails (shared by every PDF tool). */
@@ -35,12 +22,17 @@ export function usePdfPreview(onLoaded?: (total: number) => void) {
   const [thumbs, setThumbs] = useState<Record<number, string>>({});
   const [status, setStatus] = useState<Status>(null);
   const loadId = useRef(0);
+  const source = useRef<ThumbSource | null>(null);
+
+  useEffect(() => () => source.current?.close(), []);
 
   async function open(nextFile: File, nextPassword = "") {
     const id = ++loadId.current;
     const buffer = bytes && file === nextFile ? bytes : await nextFile.arrayBuffer();
     setFile(nextFile);
     setBytes(buffer);
+    source.current?.close();
+    source.current = null;
     setThumbs({});
     setTotal(0);
     setStatus({ kind: "info", text: "Reading PDF…" });
@@ -48,15 +40,13 @@ export function usePdfPreview(onLoaded?: (total: number) => void) {
       const doc = await loadPdf(buffer, nextPassword || undefined);
       if (id !== loadId.current) return;
       setNeedsPassword(false);
+      // Thumbnails are drawn on demand as tiles scroll into view (see LazyThumb).
+      source.current = new ThumbSource(doc, (page, url) => {
+        if (id === loadId.current) setThumbs((current) => ({ ...current, [page]: url }));
+      });
       setTotal(doc.numPages);
       onLoaded?.(doc.numPages);
       setStatus(null);
-      for (let n = 1; n <= doc.numPages; n++) {
-        const url = await renderThumb(doc, n);
-        if (id !== loadId.current) return;
-        setThumbs((current) => ({ ...current, [n]: url }));
-      }
-      void doc.loadingTask.destroy();
     } catch (error) {
       if (id !== loadId.current) return;
       if ((error as Error).name === "PasswordException") {
@@ -80,7 +70,9 @@ export function usePdfPreview(onLoaded?: (total: number) => void) {
     void open(picked);
   }
 
-  return { file, total, thumbs, password, setPassword, needsPassword, status, setStatus, open, choose };
+  const requestThumb = (page: number) => source.current?.request(page);
+
+  return { file, total, thumbs, requestThumb, password, setPassword, needsPassword, status, setStatus, open, choose };
 }
 
 export type PdfPreview = ReturnType<typeof usePdfPreview>;

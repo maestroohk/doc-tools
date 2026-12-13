@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { fromSpec, toSpec } from "@/lib/pages";
-import { THUMB_WIDTH, download, usePdfPreview } from "@/lib/usePdfPreview";
+import { download, usePdfPreview } from "@/lib/usePdfPreview";
 import { PdfDropzone, StatusLine } from "@/components/PdfDropzone";
+import LazyThumb from "@/components/LazyThumb";
+import { TileSizeControl, useTileSize } from "@/components/TileSize";
 
 type Mode = "remove" | "keep";
 
@@ -18,7 +20,8 @@ export default function PdfPagePicker() {
     setSpecText("");
     setLastClicked(null);
   });
-  const { file, total, thumbs, password, setStatus } = preview;
+  const { file, total, thumbs, requestThumb, password, setStatus } = preview;
+  const tiles = useTileSize();
 
   const resultCount = mode === "remove" ? total - marked.size : marked.size;
 
@@ -106,6 +109,7 @@ export default function PdfPagePicker() {
                 }}
               />
             </label>
+            <TileSizeControl size={tiles.size} onChange={tiles.choose} />
             <span className="summary">
               {marked.size ? `${resultCount} of ${total} pages will remain` : "Click pages to select them (Shift-click for a range)"}
             </span>
@@ -114,7 +118,7 @@ export default function PdfPagePicker() {
             </button>
           </div>
 
-          <ol className={`grid mode-${mode}`}>
+          <ol className={`grid mode-${mode}`} {...tiles.gridProps}>
             {pageNumbers.map((n) => {
               const selected = marked.has(n);
               const dropped = mode === "remove" ? selected : !selected;
@@ -126,7 +130,7 @@ export default function PdfPagePicker() {
                     aria-label={`Page ${n}`}
                     onClick={(event) => toggle(n, event.shiftKey)}
                   >
-                    {thumbs[n] ? <img src={thumbs[n]} alt="" width={THUMB_WIDTH} /> : <span className="placeholder" />}
+                    <LazyThumb src={thumbs[n]} onVisible={() => requestThumb(n)} />
                     <span className="number">{n}</span>
                   </button>
                 </li>

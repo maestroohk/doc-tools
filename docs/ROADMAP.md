@@ -63,6 +63,10 @@ independent of each other and can run in any order or in parallel.
 
 Do these first; every later tool depends on them.
 
+**Done:** pytest suite, CI, multi-file dropzone, sortable page grid (with multi-select, move to
+position and lazy thumbnails for 100+ page files), registry badges. **Still to do:** job progress,
+options form helpers, sample-file playground.
+
 | Item | Why | Effort |
 |------|-----|--------|
 | **pytest suite** + small fixture PDFs in `tests/fixtures/` (text PDF, scanned PDF, rotated page, encrypted PDF) | No automated tests exist; 50 tools without them will regress | M |
@@ -82,7 +86,7 @@ Uses only `pypdf`, `pypdfium2` and `Pillow`, which are already dependencies.
 
 | Tool | Slug / command | Category | What it does | Effort |
 |------|----------------|----------|--------------|--------|
-| Merge PDFs | `merge` / `pdf merge` (exists) | Organize | Drop several PDFs, reorder files and pages, save one PDF | S (UI only) |
+| ~~Merge PDFs~~ ✓ done | `merge` / `pdf merge` (exists) | Organize | Drop several PDFs, reorder files and pages, save one PDF | S (UI only) |
 | Reorder pages | `reorder` / `pdf reorder` (exists) | Organize | Drag thumbnails into a new order | S (UI only) |
 | Rotate pages | `rotate` / `pdf rotate` (exists) | Organize | Rotate one, some or all pages | S (UI only) |
 | Split PDF | `split` / `pdf split` (exists) | Organize | By ranges, every N pages, or at bookmarks (`--bookmarks`: new) | S |

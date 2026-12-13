@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { fromSpec, toSpec } from "@/lib/pages";
-import { THUMB_WIDTH, loadPdf, usePdfPreview } from "@/lib/usePdfPreview";
+import { loadPdf, usePdfPreview } from "@/lib/usePdfPreview";
 import { PdfDropzone, StatusLine } from "@/components/PdfDropzone";
+import LazyThumb from "@/components/LazyThumb";
+import { TileSizeControl, useTileSize } from "@/components/TileSize";
 
 type Engine = { available: boolean; languages: string[]; error?: string } | null;
 
@@ -38,7 +40,8 @@ export default function PdfOcr() {
     setSpecText(toSpec(all));
     setResult(null);
   });
-  const { file, total, thumbs, password, setStatus } = preview;
+  const { file, total, thumbs, requestThumb, password, setStatus } = preview;
+  const tiles = useTileSize();
 
   useEffect(() => {
     fetch("/api/pdf/ocr")
@@ -144,6 +147,7 @@ export default function PdfOcr() {
               <input type="checkbox" checked={redo} onChange={(event) => setRedo(event.target.checked)} />
               Re-read pages that already have text
             </label>
+            <TileSizeControl size={tiles.size} onChange={tiles.choose} />
             <span className="summary">{busy ? `Working… ${elapsed}s` : `${included.size} of ${total} pages`}</span>
             <button className="primary" disabled={busy || !included.size || !engine} onClick={run}>
               {busy ? "Reading text…" : "Make searchable"}
@@ -162,7 +166,7 @@ export default function PdfOcr() {
             </div>
           )}
 
-          <ol className="grid mode-keep">
+          <ol className="grid mode-keep" {...tiles.gridProps}>
             {pageNumbers.map((n) => {
               const selected = included.has(n);
               return (
@@ -178,7 +182,7 @@ export default function PdfOcr() {
                       update(next);
                     }}
                   >
-                    {thumbs[n] ? <img src={thumbs[n]} alt="" width={THUMB_WIDTH} /> : <span className="placeholder" />}
+                    <LazyThumb src={thumbs[n]} onVisible={() => requestThumb(n)} />
                     <span className="number">{n}</span>
                   </button>
                 </li>

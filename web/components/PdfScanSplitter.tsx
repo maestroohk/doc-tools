@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { fromSpec, toSpec } from "@/lib/pages";
-import { THUMB_WIDTH, download, usePdfPreview } from "@/lib/usePdfPreview";
+import { download, usePdfPreview } from "@/lib/usePdfPreview";
 import { PdfDropzone, StatusLine } from "@/components/PdfDropzone";
+import LazyThumb from "@/components/LazyThumb";
+import { TileSizeControl, useTileSize } from "@/components/TileSize";
 
 type Format = "original" | "jpg" | "png" | "pdf";
 
@@ -32,7 +34,8 @@ export default function PdfScanSplitter() {
     setIncluded(all);
     setSpecText(toSpec(all));
   });
-  const { file, total, thumbs, password, setStatus } = preview;
+  const { file, total, thumbs, requestThumb, password, setStatus } = preview;
+  const tiles = useTileSize();
 
   function update(next: Set<number>) {
     setIncluded(next);
@@ -114,6 +117,7 @@ export default function PdfScanSplitter() {
                 }}
               />
             </label>
+            <TileSizeControl size={tiles.size} onChange={tiles.choose} />
             <span className="summary">
               {included.size} of {total} pages · click a page to leave it out
             </span>
@@ -122,7 +126,7 @@ export default function PdfScanSplitter() {
             </button>
           </div>
 
-          <ol className="grid mode-keep">
+          <ol className="grid mode-keep" {...tiles.gridProps}>
             {pageNumbers.map((n) => {
               const selected = included.has(n);
               return (
@@ -133,7 +137,7 @@ export default function PdfScanSplitter() {
                     aria-label={`Page ${n}`}
                     onClick={() => toggle(n)}
                   >
-                    {thumbs[n] ? <img src={thumbs[n]} alt="" width={THUMB_WIDTH} /> : <span className="placeholder" />}
+                    <LazyThumb src={thumbs[n]} onVisible={() => requestThumb(n)} />
                     <span className="number">{n}</span>
                   </button>
                   <span className="filename">

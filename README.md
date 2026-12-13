@@ -70,11 +70,15 @@ each tool has its own page at `/tools/<name>`, and the sidebar (press `/` to sea
 
 | Tool | What it does |
 |------|--------------|
+| Merge PDFs | Drop several PDFs (each can have its own password), put pages in any order, leave pages out, save one PDF |
 | Remove or keep pages | Click thumbnails (Shift-click for a range) or type pages; remove them or keep only them |
-| Split into scans | One file per page as a `.zip`: original scan images (fastest, exact quality), JPG/PNG at 150–600 DPI, or one PDF per page |
+| Split into scans | One file per page as a `.zip`: original scan images (fastest, exact quality), JPG/PNG at 150â€“600 DPI, or one PDF per page |
 | Make searchable (OCR) | Adds an invisible text layer to scanned pages and previews the recognised text |
 
-Password-protected PDFs prompt for the password. Everything runs on `localhost`; the server calls the
+Page grids are built for long documents: thumbnails load only as they scroll into view, an
+S / M / L switch sets thumbnail size, and in Merge you can select pages (Shift-click for a range)
+and move them to the start, the end or any position without dragging. Password-protected PDFs
+prompt for the password. Everything runs on `localhost`; the server calls the
 same Python `doctools` package, so the UI and terminal always behave the same.
 
 ```powershell
@@ -92,6 +96,17 @@ Use `npm run dev` while changing the UI. Python, `pypdf[crypto]`, `pypdfium2` an
 | `DOCTOOLS_PYTHON` | `python`                 | Python executable used to run `doctools`  |
 | `DOCTOOLS_ROOT`   | parent folder of `web/`  | Folder that contains the `doctools` package |
 
+## Tests
+
+```powershell
+pip install -e .[dev]
+python -m pytest
+```
+
+Test PDFs (text, scanned, rotated, encrypted) are generated on the fly in `tests/conftest.py`.
+OCR tests are skipped when Tesseract is not installed. GitHub Actions runs the tests on Linux and
+Windows plus the web typecheck and production build on every push (`.github/workflows/ci.yml`).
+
 ## Layout
 
 ```
@@ -106,8 +121,11 @@ doctools/
 web/
   app/api/pdf/    HTTP routes that run `python -m doctools pdf ...`
   app/tools/[slug] one page per tool
-  components/     tool screens (PdfPagePicker, PdfScanSplitter, PdfOcr), Sidebar, ToolGallery, ToolView
+  components/     tool screens (PdfMerge, PdfPagePicker, PdfScanSplitter, PdfOcr), shared parts
+                  (SortablePages, MultiFileDropzone, LazyThumb, TileSize), Sidebar, ToolGallery, ToolView
+tests/            pytest suite
   lib/tools.ts    the list of tools: names, categories, search keywords
+  lib/thumbs.ts   on-demand page thumbnails shared by every page grid
   lib/            doctools runner, page-range helpers, shared PDF preview hook
 ```
 

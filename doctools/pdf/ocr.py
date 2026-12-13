@@ -125,7 +125,9 @@ def make_searchable(
                         textpage = page.get_textpage()
                         chars = len(textpage.get_text_range().strip())
                         textpage.close()
-                        if chars >= _HAS_TEXT:
+                        # Any real text on a page without images, or plenty of it alongside a scan.
+                        has_image = next(iter(page.get_objects(filter=[pdfium.raw.FPDF_PAGEOBJ_IMAGE])), None)
+                        if chars >= _HAS_TEXT or (chars and has_image is None):
                             result.skipped.append(number)
                             continue
                     image = page.render(scale=dpi / 72, grayscale=True).to_pil()

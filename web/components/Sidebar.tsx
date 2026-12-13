@@ -34,9 +34,10 @@ export default function Sidebar() {
       <div className="sidebar-head">
         <Link href="/" className="brand">
           doctools
+          <small>Offline document tools</small>
         </Link>
         <button className="menu-toggle" aria-label="Show tools" aria-expanded={open} onClick={() => setOpen(!open)}>
-          ☰
+          Tools
         </button>
       </div>
       <div className="sidebar-body">
@@ -44,7 +45,8 @@ export default function Sidebar() {
           ref={searchRef}
           className="search"
           type="search"
-          placeholder="Search tools  /"
+          aria-label="Search tools"
+          placeholder="Search tools"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
@@ -55,20 +57,23 @@ export default function Sidebar() {
             if (event.key === "Escape") setQuery("");
           }}
         />
+        <kbd className="search-key" aria-hidden>
+          /
+        </kbd>
         <nav aria-label="Tools">
           {grouped(results).map(({ category, tools }) => (
             <div key={category.id} className="nav-group">
-              <h2>{category.label}</h2>
+              <h2>
+                {category.label} <span>{tools.length}</span>
+              </h2>
               <ul>
                 {tools.map((tool) => {
                   const href = `/tools/${tool.slug}`;
                   return (
                     <li key={tool.slug}>
                       <Link href={href} className={pathname === href ? "active" : ""} aria-current={pathname === href ? "page" : undefined}>
-                        <span className="icon" aria-hidden>
-                          {tool.icon}
-                        </span>
-                        {tool.name}
+                        <span className="nav-name">{tool.name}</span>
+                        {tool.status && <span className="flag">{tool.status === "new" ? "New" : "Beta"}</span>}
                       </Link>
                     </li>
                   );
