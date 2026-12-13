@@ -43,24 +43,39 @@ doctools pdf images scan.pdf                     # original scan images, untouch
 doctools pdf images scan.pdf --format jpg --dpi 200 --pages 2-5
 doctools pdf images scan.pdf --zip               # all images in scan-scans.zip
 
+# Make a scanned PDF searchable (OCR): adds an invisible text layer, the scan is untouched
+doctools pdf ocr scan.pdf                        # -> scan-searchable.pdf
+doctools pdf ocr scan.pdf --lang eng+fra --pages 1-3
+doctools pdf ocr-langs                           # installed OCR languages
+
 doctools pdf protect report.pdf "s3cret"
 doctools pdf unlock locked.pdf -p "s3cret"
 ```
 
 Run `doctools pdf <command> --help` for every option.
 
+OCR needs the free [Tesseract](https://github.com/tesseract-ocr/tesseract) engine, installed once:
+
+```powershell
+winget install UB-Mannheim.TesseractOCR
+```
+
+doctools looks for `tesseract` on PATH and in the usual install folders; set `DOCTOOLS_TESSERACT`
+to point at another `tesseract.exe`. Pages that already contain text are skipped unless `--redo`.
+
 ## Web UI
 
-A Next.js app in `web/` with two tools:
+A Next.js app in `web/`. The home page lists every tool as a card, grouped by category, with search;
+each tool has its own page at `/tools/<name>`, and the sidebar (press `/` to search) jumps between them.
 
-- **Remove or keep pages**: drop a PDF, click page thumbnails (Shift-click for a range)
-  or type pages, choose **Remove selected** or **Keep only selected**, and save.
-- **Split into scans**: drop a scanned PDF and download one file per page as a `.zip`:
-  the original scan images (default: fastest, exact quality), JPG or PNG images re-rendered at
-  150–600 DPI, or one PDF per page. Click a page to leave it out.
- Password-protected PDFs
-prompt for the password. Everything runs on `localhost`; the server calls the same Python `doctools`
-package, so the UI and terminal always behave the same.
+| Tool | What it does |
+|------|--------------|
+| Remove or keep pages | Click thumbnails (Shift-click for a range) or type pages; remove them or keep only them |
+| Split into scans | One file per page as a `.zip`: original scan images (fastest, exact quality), JPG/PNG at 150–600 DPI, or one PDF per page |
+| Make searchable (OCR) | Adds an invisible text layer to scanned pages and previews the recognised text |
+
+Password-protected PDFs prompt for the password. Everything runs on `localhost`; the server calls the
+same Python `doctools` package, so the UI and terminal always behave the same.
 
 ```powershell
 cd web
@@ -86,12 +101,23 @@ doctools/
   errors.py
   pdf/
     operations.py PDF logic, no argument parsing (reusable from other code)
+    ocr.py        OCR text layer via Tesseract
     cli.py        `doctools pdf ...` commands
 web/
   app/api/pdf/    HTTP routes that run `python -m doctools pdf ...`
-  components/     UI components (ToolTabs, PdfPagePicker, PdfScanSplitter)
+  app/tools/[slug] one page per tool
+  components/     tool screens (PdfPagePicker, PdfScanSplitter, PdfOcr), Sidebar, ToolGallery, ToolView
+  lib/tools.ts    the list of tools: names, categories, search keywords
   lib/            doctools runner, page-range helpers, shared PDF preview hook
 ```
+
+## Adding a tool to the web UI
+
+1. Add the logic as a `doctools` command (so the terminal gets it too) and an HTTP route in `web/app/api/`.
+2. Add an entry to `TOOLS` in `web/lib/tools.ts` (pick a category, or add one to `CATEGORIES`).
+3. Map its slug to its component in `web/components/ToolView.tsx`.
+
+The home page, sidebar, search and `/tools/<slug>` page pick it up automatically.
 
 ## Adding a format (e.g. Word)
 

@@ -7,7 +7,7 @@ export const THUMB_WIDTH = 160;
 
 export type Status = { kind: "info" | "error" | "ok"; text: string } | null;
 
-async function loadPdf(bytes: ArrayBuffer, password?: string): Promise<PDFDocumentProxy> {
+export async function loadPdf(bytes: ArrayBuffer, password?: string): Promise<PDFDocumentProxy> {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
   return pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)), password }).promise;
