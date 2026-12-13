@@ -36,6 +36,12 @@ doctools pdf merge a.pdf b.pdf@1-3 c.pdf -o combined.pdf
 doctools pdf split report.pdf                    # one file per page
 doctools pdf split report.pdf --every 5
 doctools pdf split report.pdf --ranges "1-3;4-8;9-"
+doctools pdf split report.pdf --zip              # parts in one report-split.zip
+
+# Scanned PDF -> individual scans (one image per page)
+doctools pdf images scan.pdf                     # original scan images, untouched, in scan-scans/
+doctools pdf images scan.pdf --format jpg --dpi 200 --pages 2-5
+doctools pdf images scan.pdf --zip               # all images in scan-scans.zip
 
 doctools pdf protect report.pdf "s3cret"
 doctools pdf unlock locked.pdf -p "s3cret"
@@ -45,8 +51,14 @@ Run `doctools pdf <command> --help` for every option.
 
 ## Web UI
 
-A Next.js app in `web/` for the same tool: drop a PDF, click page thumbnails (Shift-click for a range)
-or type pages, choose **Remove selected** or **Keep only selected**, and save. Password-protected PDFs
+A Next.js app in `web/` with two tools:
+
+- **Remove or keep pages**: drop a PDF, click page thumbnails (Shift-click for a range)
+  or type pages, choose **Remove selected** or **Keep only selected**, and save.
+- **Split into scans**: drop a scanned PDF and download one file per page as a `.zip`:
+  the original scan images (default: fastest, exact quality), JPG or PNG images re-rendered at
+  150–600 DPI, or one PDF per page. Click a page to leave it out.
+ Password-protected PDFs
 prompt for the password. Everything runs on `localhost`; the server calls the same Python `doctools`
 package, so the UI and terminal always behave the same.
 
@@ -57,7 +69,7 @@ npm run build
 npm start            # http://localhost:3100
 ```
 
-Use `npm run dev` while changing the UI. Python and `pypdf[crypto]` must be installed
+Use `npm run dev` while changing the UI. Python, `pypdf[crypto]`, `pypdfium2` and `Pillow` must be installed
 (`pip install -r requirements.txt`). Optional environment variables:
 
 | Variable          | Default                  | Purpose                                   |
@@ -77,8 +89,8 @@ doctools/
     cli.py        `doctools pdf ...` commands
 web/
   app/api/pdf/    HTTP routes that run `python -m doctools pdf ...`
-  components/     UI components (PdfPagePicker)
-  lib/            doctools runner and page-range helpers
+  components/     UI components (ToolTabs, PdfPagePicker, PdfScanSplitter)
+  lib/            doctools runner, page-range helpers, shared PDF preview hook
 ```
 
 ## Adding a format (e.g. Word)
