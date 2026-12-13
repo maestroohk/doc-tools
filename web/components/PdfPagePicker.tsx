@@ -1,95 +1,26 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { PDFDocumentProxy } from "pdfjs-dist";
+import { useEffect, useMemo, useState } from "react";
 import { fromSpec, toSpec } from "@/lib/pages";
+import { THUMB_WIDTH, download, usePdfPreview } from "@/lib/usePdfPreview";
+import { PdfDropzone, StatusLine } from "@/components/PdfDropzone";
 
 type Mode = "remove" | "keep";
 
-const THUMB_WIDTH = 160;
-
-async function loadPdf(bytes: ArrayBuffer, password?: string): Promise<PDFDocumentProxy> {
-  const pdfjs = await import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-  return pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)), password }).promise;
-}
-
-async function renderThumb(doc: PDFDocumentProxy, number: number): Promise<string> {
-  const page = await doc.getPage(number);
-  const base = page.getViewport({ scale: 1 });
-  const viewport = page.getViewport({ scale: (THUMB_WIDTH * 2) / base.width });
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.ceil(viewport.width);
-  canvas.height = Math.ceil(viewport.height);
-  await page.render({ canvas, viewport }).promise;
-  page.cleanup();
-  return canvas.toDataURL("image/jpeg", 0.8);
-}
-
 export default function PdfPagePicker() {
-  const [file, setFile] = useState<File | null>(null);
-  const [bytes, setBytes] = useState<ArrayBuffer | null>(null);
-  const [password, setPassword] = useState("");
-  const [needsPassword, setNeedsPassword] = useState(false);
-  const [total, setTotal] = useState(0);
-  const [thumbs, setThumbs] = useState<Record<number, string>>({});
   const [mode, setMode] = useState<Mode>("remove");
   const [marked, setMarked] = useState<Set<number>>(new Set());
   const [specText, setSpecText] = useState("");
   const [lastClicked, setLastClicked] = useState<number | null>(null);
-  const [status, setStatus] = useState<{ kind: "info" | "error" | "ok"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const loadId = useRef(0);
-
-  const resultCount = mode === "remove" ? total - marked.size : marked.size;
-
-  async function open(nextFile: File, nextPassword = "") {
-    const id = ++loadId.current;
-    const buffer = bytes && file === nextFile ? bytes : await nextFile.arrayBuffer();
-    setFile(nextFile);
-    setBytes(buffer);
-    setThumbs({});
+  const preview = usePdfPreview(() => {
     setMarked(new Set());
     setSpecText("");
     setLastClicked(null);
-    setTotal(0);
-    setStatus({ kind: "info", text: "Reading PDF…" });
-    try {
-      const doc = await loadPdf(buffer, nextPassword || undefined);
-      if (id !== loadId.current) return;
-      setNeedsPassword(false);
-      setTotal(doc.numPages);
-      setStatus(null);
-      for (let n = 1; n <= doc.numPages; n++) {
-        const url = await renderThumb(doc, n);
-        if (id !== loadId.current) return;
-        setThumbs((current) => ({ ...current, [n]: url }));
-      }
-      void doc.loadingTask.destroy();
-    } catch (error) {
-      if (id !== loadId.current) return;
-      if ((error as Error).name === "PasswordException") {
-        setNeedsPassword(true);
-        setStatus({ kind: nextPassword ? "error" : "info", text: nextPassword ? "Wrong password" : "This PDF needs a password" });
-      } else {
-        setStatus({ kind: "error", text: `Could not read this PDF: ${(error as Error).message}` });
-      }
-    }
-  }
+  });
+  const { file, total, thumbs, password, setStatus } = preview;
 
-  function choose(files: FileList | null) {
-    const picked = files?.[0];
-    if (!picked) return;
-    if (!picked.name.toLowerCase().endsWith(".pdf")) {
-      setStatus({ kind: "error", text: `${picked.name} is not a PDF` });
-      return;
-    }
-    setPassword("");
-    setBytes(null);
-    void open(picked);
-  }
+  const resultCount = mode === "remove" ? total - marked.size : marked.size;
 
   function updateMarked(next: Set<number>) {
     setMarked(next);
@@ -124,16 +55,8 @@ export default function PdfPagePicker() {
       form.append("mode", mode);
       form.append("pages", toSpec(marked));
       if (password) form.append("password", password);
-      const response = await fetch("/api/pdf/pages", { method: "POST", body: form });
-      if (!response.ok) {
-        const { error } = await response.json().catch(() => ({ error: response.statusText }));
-        throw new Error(error);
-      }
       const name = `${file.name.replace(/\.pdf$/i, "")}-trimmed.pdf`;
-      const url = URL.createObjectURL(await response.blob());
-      const link = Object.assign(document.createElement("a"), { href: url, download: name });
-      link.click();
-      URL.revokeObjectURL(url);
+      await download(await fetch("/api/pdf/pages", { method: "POST", body: form }), name);
       setStatus({ kind: "ok", text: `Saved ${name} (${resultCount} of ${total} pages)` });
     } catch (error) {
       setStatus({ kind: "error", text: (error as Error).message });
@@ -154,54 +77,7 @@ export default function PdfPagePicker() {
 
   return (
     <section className="picker">
-      <div
-        className={`dropzone${dragging ? " dragging" : ""}${file ? " compact" : ""}`}
-        onClick={() => inputRef.current?.click()}
-        onDragOver={(event) => {
-          event.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(event) => {
-          event.preventDefault();
-          setDragging(false);
-          choose(event.dataTransfer.files);
-        }}
-      >
-        <input
-          ref={inputRef}
-          type="file"
-          accept="application/pdf,.pdf"
-          hidden
-          onChange={(event) => {
-            choose(event.target.files);
-            event.target.value = "";
-          }}
-        />
-        {file ? (
-          <span>
-            <strong>{file.name}</strong> {total > 0 && <>· {total} pages</>} · <u>choose another</u>
-          </span>
-        ) : (
-          <span>
-            <strong>Drop a PDF here</strong> or click to choose one
-          </span>
-        )}
-      </div>
-
-      {needsPassword && file && (
-        <form
-          className="password"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void open(file, password);
-          }}
-        >
-          <label htmlFor="pdf-password">Password</label>
-          <input id="pdf-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
-          <button type="submit">Open</button>
-        </form>
-      )}
+      <PdfDropzone preview={preview} />
 
       {total > 0 && (
         <>
@@ -260,11 +136,7 @@ export default function PdfPagePicker() {
         </>
       )}
 
-      {status && (
-        <p className={`status ${status.kind}`} role={status.kind === "error" ? "alert" : "status"}>
-          {status.text}
-        </p>
-      )}
+      <StatusLine preview={preview} />
     </section>
   );
 }

@@ -36,7 +36,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -52,8 +53,30 @@ input {
   font-size: 22px;
 }
 
-.masthead p {
-  margin: 4px 0 24px;
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs button {
+  padding: 8px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.tabs button.active {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.blurb {
+  margin: 12px 0 20px;
   color: var(--muted);
 }
 
@@ -90,7 +113,8 @@ input {
 }
 
 .password input,
-.spec input {
+.spec input,
+.spec select {
   padding: 6px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -247,4 +271,15 @@ button.primary:disabled {
 
 .status.ok {
   color: var(--ok);
+}
+
+.filename {
+  display: block;
+  margin-top: 6px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

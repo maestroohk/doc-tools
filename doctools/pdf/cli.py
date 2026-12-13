@@ -90,6 +90,23 @@ def cmd_merge(args: argparse.Namespace) -> None:
     print(f"Saved {path} ({sum(len(p) for _, p in sources)} pages from {len(sources)} files)")
 
 
+def _parts_output(args: argparse.Namespace, suffix: str) -> Path:
+    output = args.output or args.input.with_name(f"{args.input.stem}-{suffix}")
+    if args.zip and output.suffix.lower() != ".zip":
+        output = output.with_name(f"{output.name}.zip")
+    if output.suffix.lower() == ".zip" and output.exists() and not args.force:
+        raise DocToolsError(f"{output} already exists; pass --force to overwrite")
+    return output
+
+
+def _report_parts(written: list[Path], output: Path, kind: str) -> None:
+    if output.suffix.lower() == ".zip":
+        print(f"Saved {output} ({len(written)} {kind})")
+    else:
+        for path in written:
+            print(f"Saved {path}")
+
+
 def cmd_split(args: argparse.Namespace) -> None:
     reader = _load(args)
     total = ops.page_count(reader)
@@ -97,9 +114,20 @@ def cmd_split(args: argparse.Namespace) -> None:
         groups = [parse_sequence(group, total) for group in args.ranges.split(";")]
     else:
         groups = [list(range(start, min(start + args.every, total + 1))) for start in range(1, total + 1, args.every)]
-    output_dir = args.output or args.input.with_name(f"{args.input.stem}-split")
-    for path in ops.split(reader, groups, output_dir, args.input.stem):
-        print(f"Saved {path}")
+    output = _parts_output(args, "split")
+    _report_parts(ops.split(reader, groups, output, args.input.stem), output, "PDFs")
+
+
+def cmd_images(args: argparse.Namespace) -> None:
+    reader = _load(args)
+    total = ops.page_count(reader)
+    pages = parse_ranges(args.pages, total) if args.pages else list(range(1, total + 1))
+    output = _parts_output(args, "scans")
+    written = ops.to_images(
+        args.input, pages, output, args.input.stem,
+        fmt=args.format, dpi=args.dpi, quality=args.quality, password=args.password,
+    )
+    _report_parts(written, output, "images")
 
 
 def cmd_protect(args: argparse.Namespace) -> None:
@@ -159,6 +187,20 @@ def register(formats: argparse._SubParsersAction) -> None:
     how = split.add_mutually_exclusive_group()
     how.add_argument("--every", type=int, default=1, help="Pages per part (default: 1)")
     how.add_argument("--ranges", help="Parts separated by ';', e.g. '1-3;4-8;9-'")
+    split.add_argument("--zip", action="store_true", help="Save the parts in one .zip instead of a folder")
+
+    images = _command(
+        sub, "images", "Save each page as an image (turn a scanned PDF into individual scans)",
+        cmd_images, "Folder (or .zip) for the images",
+    )
+    images.add_argument("--pages", help=f"{PAGE_HELP} (default: all)")
+    images.add_argument(
+        "--format", choices=ops.EXPORT_FORMATS, default="original",
+        help="original = copy each page's scan out untouched (fast; other pages become JPG); or jpg/png (default: original)",
+    )
+    images.add_argument("--dpi", type=int, default=300, help="Resolution when rendering (default: 300)")
+    images.add_argument("--quality", type=int, default=90, help="JPEG quality 1-95 (default: 90)")
+    images.add_argument("--zip", action="store_true", help="Save the images in one .zip instead of a folder")
 
     _command(sub, "protect", "Save a password-protected copy", cmd_protect).add_argument(
         "new_password", help="Password required to open the new file"
