@@ -102,8 +102,7 @@ const ALL_TOOLS: Tool[] = [
     name: "Images to PDF",
     category: "scans",
     summary: "Turn photos and scanned images into one PDF, in the order you choose.",
-    keywords: ["jpg", "jpeg", "png", "photos", "pictures", "convert", "combine", "heic"],
-    status: "soon",
+    keywords: ["jpg", "jpeg", "png", "photos", "pictures", "convert", "combine"],
   },
   {
     slug: "remove-blank",
@@ -111,7 +110,6 @@ const ALL_TOOLS: Tool[] = [
     category: "scans",
     summary: "Find empty pages (like the backs of single-sided scans) and drop them.",
     keywords: ["blank", "empty", "white", "backs", "delete"],
-    status: "soon",
   },
   {
     slug: "compress",
@@ -119,7 +117,6 @@ const ALL_TOOLS: Tool[] = [
     category: "scans",
     summary: "Make a big scanned PDF small enough to email, with size presets.",
     keywords: ["compress", "reduce", "size", "smaller", "email", "optimize", "mb"],
-    status: "soon",
   },
   {
     slug: "clean-scan",
