@@ -16,6 +16,13 @@ pip install -e .
 
 This adds a `doctools` command. Without installing, run `python -m doctools` from this folder instead.
 
+Some tools need optional extras:
+
+| Extra | Install | Used by |
+|-------|---------|---------|
+| scans | `pip install -e .[scans]` (OpenCV, zxing-cpp) | clean up scans, barcodes, split a scanned stack |
+| convert | `pip install -e .[convert]` (pdfplumber, openpyxl) | tables to Excel, Markdown output |
+
 ## PDF
 
 Page numbers are 1-based: `3`, `2,5`, `4-9`, `10-` (to the end), `-3` (pages 1 to 3).
@@ -52,6 +59,46 @@ doctools pdf protect report.pdf "s3cret"
 doctools pdf unlock locked.pdf -p "s3cret"
 ```
 
+More commands, grouped as in the web UI:
+
+```powershell
+# Organize
+doctools pdf rotate-each report.pdf --angles "1-3:90,5:180"
+doctools pdf split-bookmarks book.pdf --zip            # one PDF per chapter
+doctools pdf insert report.pdf --blank 1 --at 0        # also --from other.pdf, --duplicate 2,5
+
+# Scans
+doctools pdf from-images p1.jpg p2.png -o out.pdf --page-size a4
+doctools pdf remove-blank scan.pdf                     # --json to only list them
+doctools pdf compress scan.pdf --preset email          # also screen, print
+doctools pdf clean scan.pdf --despeckle                # straighten, crop dark edges, remove specks
+doctools pdf split-spreads book.pdf --order ltr
+doctools pdf barcodes scan.pdf --csv -o codes.csv
+doctools pdf split-stack stack.pdf --at code --name-from-code --zip
+
+# Edit
+doctools pdf watermark report.pdf --text CONFIDENTIAL --opacity 0.25
+doctools pdf unwatermark report.pdf                    # --scan to only list what it finds
+doctools pdf number report.pdf --format "Page {n} of {total}"
+doctools pdf number report.pdf --bates ACME --digits 6
+doctools pdf resize report.pdf --size a4
+doctools pdf crop report.pdf --auto
+
+# Convert
+doctools pdf to-text report.pdf --format md
+doctools pdf tables report.pdf --format xlsx
+doctools pdf pdfa report.pdf --level 2b                # needs Ghostscript
+
+# Security
+doctools pdf permissions report.pdf --owner-password X --no-print --no-copy
+doctools pdf strip report.pdf                          # remove metadata, attachments, scripts...
+
+# Inspect
+doctools pdf inspect report.pdf
+doctools pdf extract report.pdf --zip                  # images, attachments, links.csv
+doctools pdf bookmarks report.pdf --list
+```
+
 Run `doctools pdf <command> --help` for every option.
 
 OCR needs the free [Tesseract](https://github.com/tesseract-ocr/tesseract) engine, installed once:
@@ -63,17 +110,22 @@ winget install UB-Mannheim.TesseractOCR
 doctools looks for `tesseract` on PATH and in the usual install folders; set `DOCTOOLS_TESSERACT`
 to point at another `tesseract.exe`. Pages that already contain text are skipped unless `--redo`.
 
+PDF/A needs [Ghostscript](https://ghostscript.com) (`winget install ArtifexSoftware.GhostScript`,
+or `apt install ghostscript`); set `DOCTOOLS_GHOSTSCRIPT` to use a specific `gswin64c.exe`/`gs`.
+
 ## Web UI
 
 A Next.js app in `web/`. The home page lists every tool as a card, grouped by category, with search;
 each tool has its own page at `/tools/<name>`, and the sidebar (press `/` to search) jumps between them.
 
-| Tool | What it does |
-|------|--------------|
-| Merge PDFs | Drop several PDFs (each can have its own password), put pages in any order, leave pages out, save one PDF |
-| Remove or keep pages | Click thumbnails (Shift-click for a range) or type pages; remove them or keep only them |
-| Split into scans | One file per page as a `.zip`: original scan images (fastest, exact quality), JPG/PNG at 150–600 DPI, or one PDF per page |
-| Make searchable (OCR) | Adds an invisible text layer to scanned pages and previews the recognised text |
+| Category | Tools |
+|----------|-------|
+| Organize pages | Merge PDFs, Remove or keep pages, Reorder pages, Rotate pages, Split PDF (every N pages, ranges, bookmarks), Insert or duplicate pages |
+| Scans & OCR | Split into scans, Make searchable (OCR), Images to PDF, Remove blank pages, Shrink PDF, Clean up scans, Split book spreads, Read barcodes & QR codes, Split a scanned stack |
+| Edit & annotate | Watermark or stamp, Remove watermark, Page numbers (incl. Bates), Resize pages, Crop pages |
+| Convert | PDF to text (plain or Markdown), Tables to Excel/CSV, PDF to PDF/A |
+| Security & privacy | Add or remove a password, Restrict printing & copying, Remove hidden data |
+| Inspect | Document info, Extract images & attachments, Bookmarks |
 
 Page grids are built for long documents: thumbnails load only as they scroll into view, an
 S / M / L switch sets thumbnail size, and in Merge you can select pages (Shift-click for a range)
@@ -111,31 +163,32 @@ Windows plus the web typecheck and production build on every push (`.github/work
 
 ```
 doctools/
-  cli.py          entry point; lists the supported formats
-  common.py       page/range parsing and output-path rules shared by all formats
+  cli.py            entry point; lists the supported formats
+  common.py         page/range parsing and output-path rules shared by all formats
   errors.py
   pdf/
-    operations.py PDF logic, no argument parsing (reusable from other code)
-    ocr.py        OCR text layer via Tesseract
-    cli.py        `doctools pdf ...` commands
+    operations.py   core PDF logic (no argument parsing)
+    ocr.py, edit.py, cleanup.py, ...   logic for each group of tools
+    cli.py          built-in `doctools pdf ...` commands
+    cliutil.py      helpers shared by every command
+    commands/       plug-in commands: each module registers its own (loaded automatically)
 web/
-  app/api/pdf/    HTTP routes that run `python -m doctools pdf ...`
-  app/tools/[slug] one page per tool
-  components/     tool screens (PdfMerge, PdfPagePicker, PdfScanSplitter, PdfOcr), shared parts
-                  (SortablePages, MultiFileDropzone, LazyThumb, TileSize), Sidebar, ToolGallery, ToolView
-tests/            pytest suite
-  lib/tools.ts    the list of tools: names, categories, search keywords
-  lib/thumbs.ts   on-demand page thumbnails shared by every page grid
-  lib/            doctools runner, page-range helpers, shared PDF preview hook
+  app/api/pdf/      HTTP routes that run `python -m doctools pdf ...`
+  app/tools/[slug]  one page per tool
+  components/tools/ one screen per tool; ToolView maps slugs to screens
+  components/       shared parts (SortablePages, MultiFileDropzone, LazyThumb, TileSize), Sidebar, ToolGallery
+  lib/tools.ts      the list of tools: names, categories, search keywords
+  lib/route.ts      helpers for API routes (errors, downloads, field checks, summaries)
+  lib/thumbs.ts     on-demand page thumbnails shared by every page grid
+tests/              pytest suite, one file per group of tools
 ```
 
-## Adding a tool to the web UI
+## Adding a tool
 
-1. Add the logic as a `doctools` command (so the terminal gets it too) and an HTTP route in `web/app/api/`.
-2. Add an entry to `TOOLS` in `web/lib/tools.ts` (pick a category, or add one to `CATEGORIES`).
-3. Map its slug to its component in `web/components/ToolView.tsx`.
-
-The home page, sidebar, search and `/tools/<slug>` page pick it up automatically.
+See [docs/ADDING_A_TOOL.md](docs/ADDING_A_TOOL.md): which files a tool owns, the Python and web
+conventions, and how tests are written. In short: a logic module, a command module in
+`doctools/pdf/commands/`, a test file, an API route, a screen in `web/components/tools/`, and an
+entry in `web/lib/tools.ts`. The home page, sidebar, search and `/tools/<slug>` page pick it up automatically.
 
 ## Adding a format (e.g. Word)
 

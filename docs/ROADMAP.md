@@ -80,6 +80,12 @@ options form helpers, sample-file playground.
 
 ---
 
+> **Status (Dec 2026):** Phase 1 is complete, and so is most of Phase 2; Crop, Resize, Permissions, Tables
+> and PDF/A from later phases are done too. Added beyond the plan: **Remove watermark** (Edit) and
+> **Fix phone scans** (Scans: flattens photos of pages, evens out sizes, flags blurry pages).
+> Tools now live in their own modules with plug-in commands (`doctools/pdf/commands/`); see
+> [ADDING_A_TOOL.md](ADDING_A_TOOL.md).
+
 ## Phase 1 — Quick wins on existing libraries
 
 Uses only `pypdf`, `pypdfium2` and `Pillow`, which are already dependencies.
@@ -87,20 +93,20 @@ Uses only `pypdf`, `pypdfium2` and `Pillow`, which are already dependencies.
 | Tool | Slug / command | Category | What it does | Effort |
 |------|----------------|----------|--------------|--------|
 | ~~Merge PDFs~~ ✓ done | `merge` / `pdf merge` (exists) | Organize | Drop several PDFs, reorder files and pages, save one PDF | S (UI only) |
-| Reorder pages | `reorder` / `pdf reorder` (exists) | Organize | Drag thumbnails into a new order | S (UI only) |
-| Rotate pages | `rotate` / `pdf rotate` (exists) | Organize | Rotate one, some or all pages | S (UI only) |
-| Split PDF | `split` / `pdf split` (exists) | Organize | By ranges, every N pages, or at bookmarks (`--bookmarks`: new) | S |
-| Insert / duplicate pages | `insert` / `pdf insert` | Organize | Add blank pages or pages from another PDF at a position; duplicate pages | S |
-| Remove blank pages | `remove-blank` / `pdf remove-blank` | Scans | Detect near-empty pages (ink coverage threshold on a low-DPI render) and drop them; preview before saving | S |
-| Images → PDF | `images-to-pdf` / `pdf from-images` | Scans | JPG/PNG/HEIC* → one PDF; page size fit/A4/Letter; keep original JPEG bytes when possible | S |
-| PDF → text / Markdown | `to-text` / `pdf text` (exists) + `--markdown` | Convert | Text per page; Markdown keeps headings/paragraphs heuristically | S |
-| Watermark / stamp | `watermark` / `pdf watermark` | Edit | Text or image, opacity, angle, position, pages; presets "CONFIDENTIAL", "COPY", "PAID" | M |
-| Page numbers, headers, footers | `page-numbers` / `pdf number` | Edit | Position, format ("Page {n} of {total}"), start number, skip first page; Bates numbering (`ABC000123`) | M |
-| Add / remove password | `password` / `pdf protect`, `pdf unlock` (exist) | Security | UI for existing commands | S (UI only) |
-| Remove metadata | `clean-metadata` / `pdf strip` | Security | Remove author, producer, XMP, document info, thumbnails, JavaScript, attachments (each optional) | S |
-| Document info | `info` / `pdf info` (exists) + `--deep` | Inspect | Page sizes, fonts, images, which pages are scanned vs text, encryption, metadata | S |
-| Extract images / attachments / links | `extract` / `pdf extract` | Inspect | Embedded images (original bytes), file attachments, and a CSV of links; as a .zip | S |
-| Bookmarks / table of contents | `bookmarks` / `pdf bookmarks` | Inspect | View/edit outline; import/export as text; auto-create from headings | M |
+| ~~Reorder pages~~ ✓ done | `reorder` / `pdf reorder` (exists) | Organize | Drag thumbnails into a new order | S (UI only) |
+| ~~Rotate pages~~ ✓ done | `rotate` / `pdf rotate` (exists) | Organize | Rotate one, some or all pages | S (UI only) |
+| ~~Split PDF~~ ✓ done | `split` / `pdf split` (exists) | Organize | By ranges, every N pages, or at bookmarks (`--bookmarks`: new) | S |
+| ~~Insert / duplicate pages~~ ✓ done | `insert` / `pdf insert` | Organize | Add blank pages or pages from another PDF at a position; duplicate pages | S |
+| ~~Remove blank pages~~ ✓ done | `remove-blank` / `pdf remove-blank` | Scans | Detect near-empty pages (ink coverage threshold on a low-DPI render) and drop them; preview before saving | S |
+| ~~Images → PDF~~ ✓ done | `images-to-pdf` / `pdf from-images` | Scans | JPG/PNG/HEIC* → one PDF; page size fit/A4/Letter; keep original JPEG bytes when possible | S |
+| ~~PDF → text / Markdown~~ ✓ done | `to-text` / `pdf text` (exists) + `--markdown` | Convert | Text per page; Markdown keeps headings/paragraphs heuristically | S |
+| ~~Watermark / stamp~~ ✓ done | `watermark` / `pdf watermark` | Edit | Text or image, opacity, angle, position, pages; presets "CONFIDENTIAL", "COPY", "PAID" | M |
+| ~~Page numbers, headers, footers~~ ✓ done | `page-numbers` / `pdf number` | Edit | Position, format ("Page {n} of {total}"), start number, skip first page; Bates numbering (`ABC000123`) | M |
+| ~~Add / remove password~~ ✓ done | `password` / `pdf protect`, `pdf unlock` (exist) | Security | UI for existing commands | S (UI only) |
+| ~~Remove metadata~~ ✓ done | `clean-metadata` / `pdf strip` | Security | Remove author, producer, XMP, document info, thumbnails, JavaScript, attachments (each optional) | S |
+| ~~Document info~~ ✓ done | `info` / `pdf info` (exists) + `--deep` | Inspect | Page sizes, fonts, images, which pages are scanned vs text, encryption, metadata | S |
+| ~~Extract images / attachments / links~~ ✓ done | `extract` / `pdf extract` | Inspect | Embedded images (original bytes), file attachments, and a CSV of links; as a .zip | S |
+| ~~Bookmarks / table of contents~~ ✓ done | `bookmarks` / `pdf bookmarks` | Inspect | View/edit outline; import/export as text; auto-create from headings | M |
 
 \* HEIC needs `pillow-heif`; optional.
 
@@ -110,11 +116,11 @@ Uses only `pypdf`, `pypdfium2` and `Pillow`, which are already dependencies.
 
 | Tool | Slug / command | What it does | Library | Effort |
 |------|----------------|--------------|---------|--------|
-| Clean up scans | `clean-scan` / `pdf clean` | Deskew (straighten), crop dark scanner borders, despeckle, optional black-and-white; per-page before/after preview | `opencv-python-headless` | L |
-| Shrink scans | `compress` / `pdf compress` | Recompress embedded images to a target DPI and JPEG quality; presets (Email ~1 MB, Screen, Print); shows before/after size | `pypdfium2` + `Pillow` (+ Ghostscript option) | M |
-| Split book spreads | `split-spreads` / `pdf split-spreads` | Cut two-page landscape scans into single portrait pages, auto-detecting the gutter | `Pillow` / `opencv` | M |
-| Auto-split document stacks | `split-stack` / `pdf split-stack` | One long scan of many documents → separate PDFs, split at blank separator pages or barcode/QR cover sheets; name files from QR text | `zxing-cpp` | M |
-| Read barcodes & QR codes | `barcodes` / `pdf barcodes` | List every barcode/QR per page (type, value, position) as a table/CSV | `zxing-cpp` | S |
+| ~~Clean up scans~~ ✓ done | `clean-scan` / `pdf clean` | Deskew (straighten), crop dark scanner borders, despeckle, optional black-and-white; per-page before/after preview | `opencv-python-headless` | L |
+| ~~Shrink scans~~ ✓ done | `compress` / `pdf compress` | Recompress embedded images to a target DPI and JPEG quality; presets (Email ~1 MB, Screen, Print); shows before/after size | `pypdfium2` + `Pillow` (+ Ghostscript option) | M |
+| ~~Split book spreads~~ ✓ done | `split-spreads` / `pdf split-spreads` | Cut two-page landscape scans into single portrait pages, auto-detecting the gutter | `Pillow` / `opencv` | M |
+| ~~Auto-split document stacks~~ ✓ done | `split-stack` / `pdf split-stack` | One long scan of many documents → separate PDFs, split at blank separator pages or barcode/QR cover sheets; name files from QR text | `zxing-cpp` | M |
+| ~~Read barcodes & QR codes~~ ✓ done | `barcodes` / `pdf barcodes` | List every barcode/QR per page (type, value, position) as a table/CSV | `zxing-cpp` | S |
 | OCR improvements | `ocr` (exists) | Language-pack manager in the UI; `--deskew` (uses Clean up); OCR to plain `.txt` / `.docx`; confidence report | Tesseract | M |
 | Scan to PDF/A | `pdfa` (see Phase 5) | Archive-ready output after OCR, one click | Ghostscript | — |
 
@@ -128,8 +134,8 @@ Uses only `pypdf`, `pypdfium2` and `Pillow`, which are already dependencies.
 | Fill PDF forms | `fill-form` / `pdf form fill` | Show form fields as inputs; fill from the UI or a JSON/CSV file | M |
 | Flatten forms & annotations | `flatten` / `pdf flatten` | Bake fields and annotations into the page so they can't be edited | S |
 | Highlight & comment | `annotate` / `pdf annotate` | Highlight text, sticky notes, list/remove existing comments | L |
-| Crop / trim margins | `crop` / `pdf crop` | Drag a crop box, or auto-trim white margins; apply to pages | M |
-| Resize pages | `resize` / `pdf resize` | Letter ↔ A4 ↔ custom, fit or fill | S |
+| ~~Crop / trim margins~~ ✓ done | `crop` / `pdf crop` | Drag a crop box, or auto-trim white margins; apply to pages | M |
+| ~~Resize pages~~ ✓ done | `resize` / `pdf resize` | Letter ↔ A4 ↔ custom, fit or fill | S |
 | N-up & booklet | `n-up` / `pdf nup` | 2/4/6/9 pages per sheet; booklet imposition for fold-and-staple printing | M |
 | Compare PDFs | `compare` / `pdf compare` | Text diff per page plus visual overlay diff of renders; summary of changed pages | L |
 
@@ -139,7 +145,7 @@ Uses only `pypdf`, `pypdfium2` and `Pillow`, which are already dependencies.
 
 | Tool | Slug / command | What it does | Library | Effort |
 |------|----------------|--------------|---------|--------|
-| Permissions | `permissions` / `pdf permissions` | Owner password with no-print / no-copy / no-edit flags | `pypdf` | S |
+| ~~Permissions~~ ✓ done | `permissions` / `pdf permissions` | Owner password with no-print / no-copy / no-edit flags | `pypdf` | S |
 | Redact | `redact` / `pdf redact` | Draw boxes or select text; **removes** the underlying text and image pixels (not just a black box), then verifies nothing remains | `pypdfium2` + rewrite | L |
 | Auto-redact patterns | `redact` + `--patterns` | Find emails, phone numbers, ID/account numbers, custom regex; review list before applying | — | M |
 | Check signatures | `verify-signature` / `pdf signatures` | List digital signatures, signer, time, whether the document changed after signing | `pyHanko` | M |
@@ -157,10 +163,10 @@ longer contain the redacted content.
 | Office → PDF | `office-to-pdf` / `convert to-pdf` | Word, Excel, PowerPoint, ODF → PDF | LibreOffice (headless) | M |
 | Word → PDF | (same) | `.docx` → PDF | LibreOffice | — |
 | PDF → Word | `pdf-to-word` / `convert pdf-to-docx` | PDF → `.docx` (text PDFs; scans go through OCR first) | `pdf2docx` | L |
-| Tables → Excel / CSV | `tables` / `pdf tables` | Detect tables in a PDF and export each to a sheet | `pdfplumber` | M |
+| ~~Tables → Excel / CSV~~ ✓ done | `tables` / `pdf tables` | Detect tables in a PDF and export each to a sheet | `pdfplumber` | M |
 | Excel / CSV → PDF | (Office → PDF) | Sheets → PDF with fit-to-width | LibreOffice | — |
 | HTML / Markdown → PDF | `html-to-pdf` / `convert html` | Pages or Markdown notes → PDF | headless Chromium (Playwright) or LibreOffice | M |
-| PDF → PDF/A | `pdfa` / `pdf pdfa` | Archive format (PDF/A-2b) with validation report | Ghostscript (installed) | M |
+| ~~PDF → PDF/A~~ ✓ done | `pdfa` / `pdf pdfa` | Archive format (PDF/A-2b) with validation report | Ghostscript (installed) | M |
 | PDF → images | (exists as Split into scans) | — | — | — |
 
 LibreOffice is a large one-time install (`winget install TheDocumentFoundation.LibreOffice`); the
