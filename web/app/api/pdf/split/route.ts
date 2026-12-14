@@ -1,12 +1,13 @@
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { DocToolsError, doctools, saveUpload, withWorkspace } from "@/lib/doctools";
+import { saveUpload } from "@/lib/doctools";
+import { job } from "@/lib/jobs";
 
 export const runtime = "nodejs";
+export const maxDuration = 600;
 
 const FORMATS = new Set(["original", "jpg", "png", "pdf"]);
 
-/** One file per page (images or PDFs), returned as a single .zip. */
+/** One file per page (images or PDFs), returned as a single .zip. With stream=1, streams progress (see lib/jobs.ts). */
 export async function POST(request: Request) {
   const form = await request.formData();
   const file = form.get("file");
@@ -22,29 +23,17 @@ export async function POST(request: Request) {
 
   const stem = file.name.replace(/\.pdf$/i, "").replace(/[\\/:*?"<>|]/g, "_") || "document";
 
-  try {
-    const zip = await withWorkspace(async (dir) => {
-      const input = await saveUpload(dir, file, `${stem}.pdf`);
-      const output = join(dir, "output.zip");
-      const args =
-        format === "pdf"
-          ? ["pdf", "split", input, ...(pages ? ["--ranges", pagesAsParts(pages)] : []), "--zip", "-o", output]
-          : ["pdf", "images", input, "--format", format, "--dpi", String(dpi), ...(pages ? ["--pages", pages] : []), "--zip", "-o", output];
-      if (password) args.push("-p", password);
-      await doctools(args);
-      return readFile(output);
-    });
-
-    return new Response(new Uint8Array(zip), {
-      headers: {
-        "Content-Type": "application/zip",
-        "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(`${stem}-scans.zip`)}`,
-      },
-    });
-  } catch (error) {
-    if (error instanceof DocToolsError) return problem(error.message);
-    throw error;
-  }
+  return job(form, request.signal, async ({ dir, run }) => {
+    const input = await saveUpload(dir, file, `${stem}.pdf`);
+    const output = join(dir, "output.zip");
+    const args =
+      format === "pdf"
+        ? ["pdf", "split", input, ...(pages ? ["--ranges", pagesAsParts(pages)] : []), "--zip", "-o", output]
+        : ["pdf", "images", input, "--format", format, "--dpi", String(dpi), ...(pages ? ["--pages", pages] : []), "--zip", "-o", output];
+    if (password) args.push(`--password=${password}`);
+    await run(args);
+    return { file: output, name: `${stem}-scans.zip` };
+  });
 }
 
 /** "1-3,5" → "1;2;3;5": one PDF per selected page. */

@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { download, usePdfPreview } from "@/lib/usePdfPreview";
 import { PdfDropzone, StatusLine } from "@/components/PdfDropzone";
+import JobProgress from "@/components/JobProgress";
+import { useJob } from "@/lib/useJob";
 import LazyThumb from "@/components/LazyThumb";
 import { TileSizeControl, useTileSize } from "@/components/TileSize";
 import styles from "./split-stack.module.css";
@@ -26,7 +28,8 @@ export default function SplitStackTool() {
   const [nameFromCode, setNameFromCode] = useState(true);
   const [plan, setPlan] = useState<StackPlan | null>(null);
   const [names, setNames] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
+  const job = useJob();
+  const busy = job.running;
   const preview = usePdfPreview(() => setPlan(null));
   const { file, total, thumbs, requestThumb, password, setStatus } = preview;
   const tiles = useTileSize();
@@ -53,11 +56,14 @@ export default function SplitStackTool() {
 
   async function detect() {
     if (!file) return;
-    setBusy(true);
     setPlan(null);
-    setStatus({ kind: "info", text: at === "blank" ? "Looking for blank pages…" : "Looking for barcodes and QR codes…" });
+    setStatus(null);
     try {
-      const response = await fetch("/api/pdf/split-stack", { method: "POST", body: options("plan") });
+      const response = await job.start(options("plan"), "/api/pdf/split-stack");
+      if (!response) {
+        setStatus({ kind: "info", text: "Cancelled" });
+        return;
+      }
       const data = await response.json().catch(() => ({ error: response.statusText }));
       if (!response.ok) throw new Error(data.error);
       const next = data as StackPlan;
@@ -69,25 +75,25 @@ export default function SplitStackTool() {
       });
     } catch (error) {
       setStatus({ kind: "error", text: (error as Error).message });
-    } finally {
-      setBusy(false);
     }
   }
 
   async function save() {
     if (!file || !plan) return;
-    setBusy(true);
-    setStatus({ kind: "info", text: `Creating ${plan.parts.length} PDFs…` });
+    setStatus(null);
     try {
       const form = options("split");
       form.append("names", JSON.stringify(names.map((name, i) => name.trim() || stripPdf(plan.parts[i].name))));
       const zipName = `${file.name.replace(/\.pdf$/i, "")}-documents.zip`;
-      await download(await fetch("/api/pdf/split-stack", { method: "POST", body: form }), zipName);
+      const response = await job.start(form, "/api/pdf/split-stack");
+      if (!response) {
+        setStatus({ kind: "info", text: "Cancelled" });
+        return;
+      }
+      await download(response, zipName);
       setStatus({ kind: "ok", text: `Saved ${zipName} (${plan.parts.length} documents)` });
     } catch (error) {
       setStatus({ kind: "error", text: (error as Error).message });
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -151,6 +157,8 @@ export default function SplitStackTool() {
               </button>
             )}
           </div>
+
+          <JobProgress job={job} />
 
           {plan && (
             <ol className={styles.parts}>

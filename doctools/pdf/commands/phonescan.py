@@ -2,17 +2,16 @@
 
 import argparse
 import json
-import sys
 from pathlib import Path
 
+from doctools import progress
 from doctools.common import parse_ranges, resolve_output
 from doctools.errors import DocToolsError
 from doctools.pdf import phonescan
 from doctools.pdf.cliutil import PAGE_HELP
 
 
-def _progress(done: int, total: int) -> None:
-    print(f"Step {done} of {total}", file=sys.stderr, flush=True)
+_progress = progress.step("Step {done} of {total}", "Step {done} of {total}")
 
 
 def _count(inputs: list[Path], password: str | None) -> int:

@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { doctools, saveUpload, withWorkspace } from "@/lib/doctools";
+import { job } from "@/lib/jobs";
 import { fileResponse, handleError, isPageSpec, pdfField, problem, stemOf, text, summaryOf } from "@/lib/route";
 
 export const runtime = "nodejs";
@@ -10,6 +11,7 @@ export const maxDuration = 300;
  * action=detect: returns { threshold, pages: [{ page, ink, blank, empty }], blank: [...] } as JSON.
  * action=save: returns the PDF without the pages in `remove` (e.g. "2,4-5").
  * Other fields: file, password (optional), threshold (percent, detect only).
+ * With stream=1, detect streams progress instead (see lib/jobs.ts).
  */
 export async function POST(request: Request) {
   const form = await request.formData();
@@ -26,14 +28,18 @@ export async function POST(request: Request) {
   if (!isPageSpec(remove)) return problem("Invalid pages");
 
   const stem = stemOf(file);
+  if (action === "detect") {
+    return job(form, request.signal, async ({ dir, run }) => {
+      const input = await saveUpload(dir, file, "input.pdf");
+      const auth = password ? [`--password=${password}`] : [];
+      const stdout = await run(["pdf", "remove-blank", input, "--json", "--threshold", String(threshold), ...auth]);
+      return { data: JSON.parse(stdout) };
+    });
+  }
   try {
     return await withWorkspace(async (dir) => {
       const input = await saveUpload(dir, file, "input.pdf");
       const auth = password ? ["-p", password] : [];
-      if (action === "detect") {
-        const stdout = await doctools(["pdf", "remove-blank", input, "--json", "--threshold", String(threshold), ...auth]);
-        return Response.json(JSON.parse(stdout));
-      }
       const output = join(dir, "output.pdf");
       // Nothing to remove: send the file back as it is (decrypted if it had a password).
       const args = remove ? ["pdf", "remove", input, remove, "-o", output, ...auth] : ["pdf", "keep", input, "1-", "-o", output, ...auth];

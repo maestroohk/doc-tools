@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { fromSpec, toSpec } from "@/lib/pages";
 import { download, usePdfPreview } from "@/lib/usePdfPreview";
 import { PdfDropzone, StatusLine } from "@/components/PdfDropzone";
+import JobProgress from "@/components/JobProgress";
+import { useJob } from "@/lib/useJob";
 import LazyThumb from "@/components/LazyThumb";
 import { TileSizeControl, useTileSize } from "@/components/TileSize";
 import styles from "./clean-scan.module.css";
@@ -35,6 +37,7 @@ export default function CleanScanTool() {
   const [previewPage, setPreviewPage] = useState(1);
   const [busy, setBusy] = useState<"" | "preview" | "clean">("");
   const [result, setResult] = useState<Preview | null>(null);
+  const job = useJob();
   const preview = usePdfPreview((count) => {
     const all = new Set(Array.from({ length: count }, (_, i) => i + 1));
     setIncluded(all);
@@ -82,9 +85,13 @@ export default function CleanScanTool() {
   async function clean() {
     if (!file || !included.size) return;
     setBusy("clean");
-    setStatus({ kind: "info", text: `Cleaning ${included.size} page${included.size === 1 ? "" : "s"}…` });
+    setStatus(null);
     try {
-      const response = await fetch("/api/pdf/clean-scan", { method: "POST", body: form("clean") });
+      const response = await job.start(form("clean"), "/api/pdf/clean-scan");
+      if (!response) {
+        setStatus({ kind: "info", text: "Cancelled" });
+        return;
+      }
       const summary = decodeURIComponent(response.headers.get(SUMMARY_HEADER) ?? "");
       const name = `${file.name.replace(/\.pdf$/i, "")}-clean.pdf`;
       await download(response, name);
@@ -137,6 +144,8 @@ export default function CleanScanTool() {
               {busy === "clean" ? "Cleaning…" : "Clean PDF"}
             </button>
           </div>
+
+          <JobProgress job={job} />
 
           {result && (
             <div className="ocr-result">

@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import MultiFileDropzone from "@/components/MultiFileDropzone";
 import { StatusLine } from "@/components/PdfDropzone";
+import JobProgress from "@/components/JobProgress";
+import { useJob } from "@/lib/useJob";
 import LazyThumb from "@/components/LazyThumb";
 import { TileSizeControl, useTileSize } from "@/components/TileSize";
 import { download, usePdfPreview } from "@/lib/usePdfPreview";
@@ -51,6 +53,7 @@ export default function PhoneScansTool() {
   const [enhance, setEnhance] = useState(true);
   const [previewPage, setPreviewPage] = useState(1);
   const [busy, setBusy] = useState<"" | "preview" | "fix">("");
+  const job = useJob();
   const [result, setResult] = useState<Preview | null>(null);
   const [blurry, setBlurry] = useState<number[]>([]);
   const nextId = useRef(0);
@@ -151,9 +154,13 @@ export default function PhoneScansTool() {
     if (!total) return;
     setBusy("fix");
     setBlurry([]);
-    setStatus({ kind: "info", text: `Fixing ${total} page${total === 1 ? "" : "s"}…` });
+    setStatus(null);
     try {
-      const response = await fetch("/api/pdf/phone-scans", { method: "POST", body: form("fix") });
+      const response = await job.start(form("fix"), "/api/pdf/phone-scans");
+      if (!response) {
+        setStatus({ kind: "info", text: "Cancelled" });
+        return;
+      }
       const summary = decodeURIComponent(response.headers.get(SUMMARY_HEADER) ?? "");
       const stem = usingPdf ? (file as File).name.replace(/\.pdf$/i, "") : photos[0].file.name.replace(/\.[^.]+$/, "") || "photos";
       const name = `${stem}-fixed.pdf`;
@@ -245,6 +252,8 @@ export default function PhoneScansTool() {
               {busy === "fix" ? "Fixing…" : "Fix pages"}
             </button>
           </div>
+
+          <JobProgress job={job} />
 
           {blurry.length > 0 && (
             <div className="notice">

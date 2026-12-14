@@ -2,9 +2,9 @@
 
 import argparse
 import json
-import sys
 from pathlib import Path
 
+from doctools import progress
 from doctools.common import require_file
 from doctools.errors import DocToolsError
 from doctools.pdf import operations as ops
@@ -12,8 +12,9 @@ from doctools.pdf import scans_extra as scans
 from doctools.pdf.cliutil import command, load, output
 
 
-def _progress(done: int, total: int) -> None:
-    print(f"Step {done} of {total}", file=sys.stderr, flush=True)
+def _progress(label: str, human: bool = True):
+    # These callbacks run as each item starts, hence before=True.
+    return progress.step("Step {done} of {total}" if human else None, label, before=True)
 
 
 def _size(count: int) -> str:
@@ -32,7 +33,7 @@ def cmd_from_images(args: argparse.Namespace) -> None:
     if any(out.resolve() == p.resolve() for p in paths):
         raise DocToolsError("Output must differ from the input files")
     pages = scans.images_to_pdf(
-        paths, out, args.page_size, args.margin, args.dpi, _progress if len(paths) > 1 else None
+        paths, out, args.page_size, args.margin, args.dpi, _progress("Adding image {done} of {total}") if len(paths) > 1 else None
     )
     print(f"Saved {out} ({pages} page{'s' if pages != 1 else ''} from {len(paths)} image{'s' if len(paths) != 1 else ''})")
 
@@ -44,7 +45,8 @@ def _pages_text(pages: list[int]) -> str:
 def cmd_remove_blank(args: argparse.Namespace) -> None:
     reader = load(args)
     total = ops.page_count(reader)
-    results = scans.find_blank(args.input, args.threshold, args.password, _progress if total > 10 else None)
+    # People see steps only for longer files; the web UI always gets progress.
+    results = scans.find_blank(args.input, args.threshold, args.password, _progress("Checking page {done} of {total}", total > 10))
     blank = [r.page for r in results if r.blank]
     if args.json:
         print(json.dumps({
@@ -79,7 +81,7 @@ def cmd_compress(args: argparse.Namespace) -> None:
         preset_dpi if args.dpi is None else args.dpi,
         preset_quality if args.quality is None else args.quality,
         args.grayscale,
-        args.password, _progress,
+        args.password, _progress("Shrinking page {done} of {total}"),
     )
     before, after = _size(result.before), _size(result.after)
     if result.kept_original:

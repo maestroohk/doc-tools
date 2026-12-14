@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { toSpec } from "@/lib/pages";
 import { download, usePdfPreview } from "@/lib/usePdfPreview";
 import { PdfDropzone, StatusLine } from "@/components/PdfDropzone";
+import JobProgress from "@/components/JobProgress";
+import { useJob } from "@/lib/useJob";
 import LazyThumb from "@/components/LazyThumb";
 import { TileSizeControl, useTileSize } from "@/components/TileSize";
 
@@ -18,6 +20,9 @@ export default function RemoveBlankTool() {
   const [threshold, setThreshold] = useState(DEFAULT_THRESHOLD);
   const [marked, setMarked] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
+  const detection = useJob();
+  const { start: startDetection, cancel: cancelDetection } = detection;
+  const [attempt, setAttempt] = useState(0);
   const preview = usePdfPreview(() => {
     setInk(null);
     setMarked(new Set());
@@ -29,20 +34,26 @@ export default function RemoveBlankTool() {
   useEffect(() => {
     if (!file || !total) return;
     let cancelled = false;
-    setStatus({ kind: "info", text: `Looking for blank pages in ${total} page${total === 1 ? "" : "s"}…` });
+    setStatus(null);
     const form = new FormData();
     form.append("file", file);
     form.append("action", "detect");
     form.append("threshold", String(threshold));
     if (password) form.append("password", password);
-    fetch("/api/pdf/remove-blank", { method: "POST", body: form })
+    startDetection(form, "/api/pdf/remove-blank")
       .then(async (response) => {
+        if (!response) return null; // cancelled
         const data = await response.json().catch(() => ({ error: response.statusText }));
         if (!response.ok) throw new Error(data.error);
         return data as { pages: PageInk[] };
       })
-      .then(({ pages }) => {
+      .then((result) => {
         if (cancelled) return;
+        if (!result) {
+          setStatus({ kind: "info", text: "Cancelled. Use Check pages to look for blank pages again." });
+          return;
+        }
+        const { pages } = result;
         setInk(pages);
         const blank = pages.filter((p) => p.blank).map((p) => p.page);
         setMarked(new Set(blank));
@@ -54,9 +65,10 @@ export default function RemoveBlankTool() {
       .catch((error: Error) => !cancelled && setStatus({ kind: "error", text: error.message }));
     return () => {
       cancelled = true;
+      cancelDetection();
     };
-    // Only a new file (or page count) re-runs detection; the slider works on the measured ink.
-  }, [file, total]);
+    // Only a new file (or page count, or Check pages) re-runs detection; the slider works on the measured ink.
+  }, [file, total, attempt]);
 
   function applyThreshold(value: number) {
     setThreshold(value);
@@ -117,12 +129,23 @@ export default function RemoveBlankTool() {
             </label>
             <TileSizeControl size={tiles.size} onChange={tiles.choose} />
             <span className="summary">
-              {ink ? `${marked.size} of ${total} pages marked for removal · click a page to change` : "Checking pages…"}
+              {ink
+                ? `${marked.size} of ${total} pages marked for removal · click a page to change`
+                : detection.running
+                  ? "Checking pages…"
+                  : "Not checked yet"}
             </span>
+            {!ink && !detection.running && (
+              <button type="button" className="link-button" onClick={() => setAttempt((n) => n + 1)}>
+                Check pages
+              </button>
+            )}
             <button className="primary" disabled={busy || !ink || allMarked} onClick={save} title={allMarked ? "That would leave no pages" : undefined}>
               {busy ? "Working…" : marked.size ? `Remove ${marked.size} page${marked.size === 1 ? "" : "s"} & download` : "Download unchanged"}
             </button>
           </div>
+
+          <JobProgress job={detection} starting="Checking pages…" />
 
           <ol className="grid mode-remove" {...tiles.gridProps}>
             {pageNumbers.map((n) => {

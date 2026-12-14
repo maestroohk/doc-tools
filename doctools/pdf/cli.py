@@ -1,9 +1,9 @@
 import argparse
 import json
-import sys
 from dataclasses import asdict
 from pathlib import Path
 
+from doctools import progress as progress_lines
 from doctools.common import parse_ranges, parse_sequence, require_file, resolve_output
 from doctools.errors import DocToolsError
 from doctools.pdf import ocr
@@ -101,10 +101,10 @@ def cmd_images(args: argparse.Namespace) -> None:
     total = ops.page_count(reader)
     pages = parse_ranges(args.pages, total) if args.pages else list(range(1, total + 1))
     output = _parts_output_base(args, "scans")
-    written = ops.to_images(
-        args.input, pages, output, args.input.stem,
-        fmt=args.format, dpi=args.dpi, quality=args.quality, password=args.password,
+    parts = ops.image_parts(
+        args.input, pages, args.input.stem, fmt=args.format, dpi=args.dpi, quality=args.quality, password=args.password,
     )
+    written = ops.save_parts(progress_lines.track(parts, len(pages), "Saved image {done} of {total}"), output)
     _report_parts(written, output, "images")
 
 
@@ -113,9 +113,7 @@ def cmd_ocr(args: argparse.Namespace) -> None:
     pages = parse_ranges(args.pages, ops.page_count(reader)) if args.pages else None
     output = _output(args, "searchable")
 
-    def progress(done: int, total: int) -> None:
-        print(f"Read page {done} of {total}", file=sys.stderr, flush=True)
-
+    progress = progress_lines.step("Read page {done} of {total}", "Reading page {done} of {total}")
     result = ocr.make_searchable(
         args.input, output, pages, lang=args.lang, dpi=args.dpi, redo=args.redo,
         password=args.password, progress=progress,

@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { fromSpec, toSpec } from "@/lib/pages";
 import { loadPdf, usePdfPreview } from "@/lib/usePdfPreview";
+import { useJob } from "@/lib/useJob";
+import JobProgress from "@/components/JobProgress";
 import { PdfDropzone, StatusLine } from "@/components/PdfDropzone";
 import LazyThumb from "@/components/LazyThumb";
 import { TileSizeControl, useTileSize } from "@/components/TileSize";
@@ -31,8 +33,8 @@ export default function PdfOcr() {
   const [included, setIncluded] = useState<Set<number>>(new Set());
   const [specText, setSpecText] = useState("");
   const [redo, setRedo] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
+  const job = useJob();
+  const busy = job.running;
   const [result, setResult] = useState<{ url: string; name: string; text: string; page: number } | null>(null);
   const preview = usePdfPreview((count) => {
     const all = new Set(Array.from({ length: count }, (_, i) => i + 1));
@@ -53,13 +55,6 @@ export default function PdfOcr() {
       .catch(() => setEngine({ available: false, languages: [], error: "Could not reach the server" }));
   }, []);
 
-  useEffect(() => {
-    if (!busy) return;
-    const start = Date.now();
-    const timer = setInterval(() => setElapsed(Math.round((Date.now() - start) / 1000)), 500);
-    return () => clearInterval(timer);
-  }, [busy]);
-
   useEffect(() => () => void (result && URL.revokeObjectURL(result.url)), [result]);
 
   function update(next: Set<number>) {
@@ -69,10 +64,8 @@ export default function PdfOcr() {
 
   async function run() {
     if (!file || !included.size) return;
-    setBusy(true);
-    setElapsed(0);
     setResult(null);
-    setStatus({ kind: "info", text: `Reading text on ${included.size} page${included.size === 1 ? "" : "s"}…` });
+    setStatus(null);
     try {
       const form = new FormData();
       form.append("file", file);
@@ -80,7 +73,11 @@ export default function PdfOcr() {
       form.append("pages", toSpec(included));
       form.append("redo", String(redo));
       if (password) form.append("password", password);
-      const response = await fetch("/api/pdf/ocr", { method: "POST", body: form });
+      const response = await job.start(form, "/api/pdf/ocr");
+      if (!response) {
+        setStatus({ kind: "info", text: "Cancelled" });
+        return;
+      }
       if (!response.ok) {
         const { error } = await response.json().catch(() => ({ error: response.statusText }));
         throw new Error(error);
@@ -95,8 +92,6 @@ export default function PdfOcr() {
       setStatus({ kind: "ok", text: `Saved ${name}${summary ? ` (${summary})` : ""}` });
     } catch (error) {
       setStatus({ kind: "error", text: (error as Error).message });
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -148,11 +143,13 @@ export default function PdfOcr() {
               Re-read pages that already have text
             </label>
             <TileSizeControl size={tiles.size} onChange={tiles.choose} />
-            <span className="summary">{busy ? `Working… ${elapsed}s` : `${included.size} of ${total} pages`}</span>
+            <span className="summary">{`${included.size} of ${total} pages`}</span>
             <button className="primary" disabled={busy || !included.size || !engine} onClick={run}>
               {busy ? "Reading text…" : "Make searchable"}
             </button>
           </div>
+
+          <JobProgress job={job} starting="Uploading and preparing pages…" />
 
           {result && (
             <div className="ocr-result">

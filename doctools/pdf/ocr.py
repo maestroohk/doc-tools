@@ -11,6 +11,8 @@ from pathlib import Path
 
 from pypdf import PdfReader, PdfWriter, Transformation
 
+from doctools import progress as progress_lines
+from doctools import proc
 from doctools.errors import DocToolsError
 
 # Pages with at least this many characters of real text are treated as already searchable.
@@ -54,10 +56,8 @@ def _run(args: list[str], threads: int | None = None) -> subprocess.CompletedPro
     env = dict(os.environ)
     if threads:
         env["OMP_THREAD_LIMIT"] = str(threads)
-    return subprocess.run(
-        args, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env,
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-    )
+    # Tracked, so cancelling the command also stops Tesseract (see doctools.proc).
+    return proc.run(args, env=env)
 
 
 def languages() -> list[str]:
@@ -118,7 +118,8 @@ def make_searchable(
         document = pdfium.PdfDocument(str(path), password=password or None)
         images: dict[int, Path] = {}
         try:
-            for number in wanted:
+            for index, number in enumerate(wanted, start=1):
+                progress_lines.report(index - 1, len(wanted), f"Preparing page {index} of {len(wanted)}")
                 page = document[number - 1]
                 try:
                     if not redo:
@@ -142,13 +143,21 @@ def make_searchable(
         workers = max(1, min(len(images), (os.cpu_count() or 2) - 1, 6))
         layers: dict[int, Path] = {}
         done = 0
-        with ThreadPoolExecutor(max_workers=workers) as pool:
+        pool = ThreadPoolExecutor(max_workers=workers)
+        try:
             futures = {n: pool.submit(_text_layer, tesseract, img, lang, dpi, 1) for n, img in images.items()}
             for number, future in futures.items():
                 layers[number] = future.result()
                 done += 1
                 if progress:
                     progress(done, len(images))
+        except BaseException as error:
+            # Cancelled or failed: drop the queued pages instead of finishing them (and on cancel, stop Tesseract).
+            if isinstance(error, KeyboardInterrupt):
+                proc.terminate_children()
+            pool.shutdown(wait=True, cancel_futures=True)
+            raise
+        pool.shutdown()
 
         writer = PdfWriter()
         if reader.metadata:
@@ -167,7 +176,10 @@ def make_searchable(
                 overlay, Transformation().scale(scale_x, scale_y).translate(float(box.left), float(box.bottom))
             )
             result.read.append(number)
-        output.parent.mkdir(parents=True, exist_ok=True)
-        with output.open("wb") as handle:
+        # Write in the temporary folder first so a cancelled run never leaves half a PDF behind.
+        staged = work / "output.pdf"
+        with staged.open("wb") as handle:
             writer.write(handle)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(staged, output)
     return result
