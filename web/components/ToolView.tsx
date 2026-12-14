@@ -32,6 +32,12 @@ import ExtractTool from "@/components/tools/extract";
 import BookmarksTool from "@/components/tools/bookmarks";
 import PhoneScansTool from "@/components/tools/phone-scans";
 
+import FillSignTool from "@/components/tools/fill-sign";
+import FillFormTool from "@/components/tools/fill-form";
+import FlattenTool from "@/components/tools/flatten";
+import CompareTool from "@/components/tools/compare";
+import RedactTool from "@/components/tools/redact";
+
 /**
  * Tool slug (from lib/tools.ts) → its screen. Planned tools already point at their file in
  * components/tools/<slug>.tsx, so building a tool means editing only that file (and its route).
@@ -67,6 +73,11 @@ const VIEWS: Record<string, ComponentType> = {
   "extract": ExtractTool,
   "bookmarks": BookmarksTool,
   "phone-scans": PhoneScansTool,
+  "fill-sign": FillSignTool,
+  "fill-form": FillFormTool,
+  "flatten": FlattenTool,
+  "compare": CompareTool,
+  "redact": RedactTool,
 };
 
 export default function ToolView({ slug }: { slug: string }) {

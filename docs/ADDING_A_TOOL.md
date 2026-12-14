@@ -75,4 +75,9 @@ def register(sub):
 - Design: flat, calm, no emoji icons, no coloured pills or stripes, no uppercase labels. Use the CSS
   variables in `globals.css` (`--ink`, `--muted`, `--line`, `--surface`, `--accent` for the one main
   action). Sentence case everywhere.
-- `npx tsc --noEmit` in `web/` must pass.
+- `npx tsc --noEmit` in `web/` must pass. In a fresh worktree, copy `web/next-env.d.ts` from the main
+  checkout first (it is gitignored) or CSS-module imports won't typecheck; don't commit it.
+- Summaries: commands print `Saved <path> (<summary>)`; routes read it with `summaryOf(stdout)` from
+  `web/lib/route.ts` (summaries may contain brackets) and send it in the `X-Doctools-Summary` header.
+  Client screens can't import from `web/lib/route.ts` (it uses Node modules); use the header name as a string.
+- Pass passwords to commands as `--password=<pw>` so a password starting with "-" isn't read as an option.

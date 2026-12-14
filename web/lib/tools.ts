@@ -189,6 +189,31 @@ const ALL_TOOLS: Tool[] = [
     keywords: ["trim", "margins", "cut", "whitespace", "crop box"],
   },
 
+  {
+    slug: "fill-sign",
+    name: "Fill & sign",
+    category: "edit",
+    summary: "Click on a page to add text, dates, ticks, images or your signature.",
+    keywords: ["sign", "signature", "fill", "text", "date", "initials", "type on pdf", "add text", "image"],
+    status: "soon",
+  },
+  {
+    slug: "fill-form",
+    name: "Fill PDF forms",
+    category: "edit",
+    summary: "Fill in a PDF's form fields, or fill many copies from a spreadsheet.",
+    keywords: ["form", "fields", "fill", "acroform", "csv", "mail merge", "checkbox"],
+    status: "soon",
+  },
+  {
+    slug: "flatten",
+    name: "Flatten",
+    category: "edit",
+    summary: "Bake form fields and comments into the page so they can't be changed.",
+    keywords: ["flatten", "lock", "forms", "annotations", "comments", "bake", "final"],
+    status: "soon",
+  },
+
   // ---- Convert ----
   {
     slug: "to-text",
@@ -236,6 +261,15 @@ const ALL_TOOLS: Tool[] = [
     keywords: ["metadata", "privacy", "author", "strip", "clean", "hidden", "xmp"],
   },
 
+  {
+    slug: "redact",
+    name: "Redact",
+    category: "security",
+    summary: "Black out text or areas and permanently delete what's underneath.",
+    keywords: ["redact", "black out", "censor", "hide", "remove text", "privacy", "gdpr", "pii"],
+    status: "soon",
+  },
+
   // ---- Inspect ----
   {
     slug: "info",
@@ -257,6 +291,14 @@ const ALL_TOOLS: Tool[] = [
     category: "inspect",
     summary: "See, edit or create a PDF's bookmarks (table of contents).",
     keywords: ["outline", "toc", "table of contents", "chapters", "navigation"],
+  },
+  {
+    slug: "compare",
+    name: "Compare PDFs",
+    category: "inspect",
+    summary: "See what changed between two versions of a PDF, page by page.",
+    keywords: ["diff", "compare", "changes", "versions", "difference", "redline"],
+    status: "soon",
   },
 ];
 
