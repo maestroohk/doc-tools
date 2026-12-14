@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from pypdf import PdfReader, PdfWriter, Transformation
+from pypdf.generic import DecodedStreamObject, NameObject
 
 from doctools import progress as progress_lines
 from doctools import proc
@@ -166,6 +167,13 @@ def make_searchable(
             added = writer.add_page(page)
             if number not in layers:
                 continue
+            # Pages may share one content stream (Shrink writes identical pages that way); give this page
+            # its own copy so the text layer is added to this page only.
+            contents = added.get_contents()
+            if contents is not None:
+                private = DecodedStreamObject()
+                private.set_data(contents.get_data())
+                added[NameObject("/Contents")] = writer._add_object(private)
             # The image was rendered upright, so make the page's rotation part of its content first.
             added.transfer_rotation_to_content()
             overlay = PdfReader(str(layers[number])).pages[0]

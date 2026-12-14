@@ -65,6 +65,30 @@ def test_ocr_makes_scan_searchable(tmp_path, scanned_pdf):
 
 
 @needs_tesseract
+def test_ocr_keeps_text_on_its_own_page_when_pages_share_contents(tmp_path, scanned_pdf):
+    # Shrink writes identical pages with one shared content stream; OCR must not pile every
+    # page's text into it.
+    from pypdf import PdfReader, PdfWriter
+    from pypdf.generic import NameObject
+
+    writer = PdfWriter(clone_from=str(scanned_pdf))
+    shared = writer.pages[0].raw_get("/Contents")
+    names = [writer.pages[0]["/Resources"]["/XObject"]]
+    for page in writer.pages:
+        image = next(iter(page["/Resources"]["/XObject"].values()))
+        page["/Resources"][NameObject("/XObject")][NameObject(list(names[0].keys())[0])] = image
+        page[NameObject("/Contents")] = shared
+    src = tmp_path / "shared.pdf"
+    writer.write(src)
+    assert len({id(p.raw_get("/Contents").get_object()) for p in PdfReader(src).pages}) == 1
+
+    out = tmp_path / "shared-ocr.pdf"
+    assert run("pdf", "ocr", src, "-o", out) == 0
+    texts = page_texts(out)
+    assert all(t.count("Invoice") == 1 for t in texts), texts
+
+
+@needs_tesseract
 def test_ocr_skips_pages_with_text(tmp_path, text_pdf, capsys):
     assert run("pdf", "ocr", text_pdf, "-o", tmp_path / "o.pdf") == 0
     assert "read text on 0 pages; skipped 5" in capsys.readouterr().out
