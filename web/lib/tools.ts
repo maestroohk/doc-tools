@@ -195,7 +195,7 @@ const ALL_TOOLS: Tool[] = [
     category: "edit",
     summary: "Click on a page to add text, dates, ticks, images or your signature.",
     keywords: ["sign", "signature", "fill", "text", "date", "initials", "type on pdf", "add text", "image"],
-    status: "soon",
+    status: "new",
   },
   {
     slug: "fill-form",
