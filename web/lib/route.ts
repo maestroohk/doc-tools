@@ -71,5 +71,17 @@ export function stemOf(file: File): string {
   return file.name.replace(/\.pdf$/i, "").replace(/[\\/:*?"<>|]/g, "_") || "document";
 }
 
+/**
+ * The bracketed summary at the end of a command's "Saved <path> (…)" line, e.g. "cleaned 3 pages;
+ * straightened 3 (average 3.4°, max 5.0°)". Summaries may contain brackets of their own, so this
+ * takes everything from the first "(" after the path to the last ")".
+ */
+export function summaryOf(stdout: string): string {
+  const lines = stdout.trim().split(/\r?\n/);
+  const line = [...lines].reverse().find((l) => l.startsWith("Saved ")) ?? lines[lines.length - 1] ?? "";
+  const match = /^(?:Saved [^(]*?)?\((.*)\)\s*$/.exec(line.trim());
+  return match?.[1] ?? "";
+}
+
 /** Reads a summary header set with fileResponse(..., { "X-Doctools-Summary": "…" }) on the client. */
 export const SUMMARY_HEADER = "X-Doctools-Summary";

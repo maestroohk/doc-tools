@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { doctools, saveUpload, withWorkspace } from "@/lib/doctools";
-import { fileResponse, handleError, isPageSpec, pdfField, problem, stemOf, text } from "@/lib/route";
+import { fileResponse, handleError, isPageSpec, pdfField, problem, stemOf, text, summaryOf } from "@/lib/route";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
       // Nothing to remove: send the file back as it is (decrypted if it had a password).
       const args = remove ? ["pdf", "remove", input, remove, "-o", output, ...auth] : ["pdf", "keep", input, "1-", "-o", output, ...auth];
       const stdout = await doctools(args);
-      const summary = /\(([^)]*)\)\s*$/.exec(stdout.trim())?.[1] ?? "";
+      const summary = summaryOf(stdout);
       return fileResponse(output, `${stem}-no-blanks.pdf`, { "X-Doctools-Summary": summary });
     });
   } catch (error) {

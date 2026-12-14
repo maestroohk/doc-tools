@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { doctools, saveUpload, withWorkspace } from "@/lib/doctools";
-import { fileResponse, handleError, pdfField, problem, stemOf, text } from "@/lib/route";
+import { fileResponse, handleError, pdfField, problem, stemOf, text, summaryOf } from "@/lib/route";
 
 export const runtime = "nodejs";
 export const maxDuration = 600;
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
       if (grayscale) args.push("--grayscale");
       if (password) args.push("-p", password);
       const stdout = await doctools(args);
-      const summary = /\(([^)]*)\)\s*$/.exec(stdout.trim())?.[1] ?? "";
+      const summary = summaryOf(stdout);
       return fileResponse(output, `${stem}-small.pdf`, { "X-Doctools-Summary": summary });
     });
   } catch (error) {

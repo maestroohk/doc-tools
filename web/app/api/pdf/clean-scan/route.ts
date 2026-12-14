@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { doctools, saveUpload, withWorkspace } from "@/lib/doctools";
-import { SUMMARY_HEADER, fileResponse, handleError, isPageSpec, pdfField, problem, stemOf, text } from "@/lib/route";
+import { SUMMARY_HEADER, fileResponse, handleError, isPageSpec, pdfField, problem, stemOf, text, summaryOf } from "@/lib/route";
 
 export const runtime = "nodejs";
 export const maxDuration = 600;
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       else if (pages) args.push("--pages", pages.replace(/\s/g, ""));
       if (password) args.push("-p", password);
       const stdout = await doctools(args);
-      const summary = /\(([^)]*)\)\s*$/.exec(stdout.trim())?.[1] ?? "";
+      const summary = summaryOf(stdout);
       const name = action === "preview" ? `${stem}-preview-p${page}.jpg` : `${stem}-clean.pdf`;
       return fileResponse(output, name, { [SUMMARY_HEADER]: summary });
     });

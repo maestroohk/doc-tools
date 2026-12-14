@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { doctools, saveUpload, withWorkspace } from "@/lib/doctools";
-import { SUMMARY_HEADER, fileResponse, handleError, isPageSpec, pdfField, problem, stemOf, text } from "@/lib/route";
+import { SUMMARY_HEADER, fileResponse, handleError, isPageSpec, pdfField, problem, stemOf, text, summaryOf } from "@/lib/route";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
       }
       const output = join(dir, "output.pdf");
       const stdout = await doctools(["pdf", "split-spreads", input, ...common, "--order", order, "--overlap", overlap, "-o", output]);
-      const summary = /\(([^)]*)\)\s*$/.exec(stdout.trim())?.[1] ?? "";
+      const summary = summaryOf(stdout);
       return fileResponse(output, `${stemOf(file)}-split.pdf`, { [SUMMARY_HEADER]: summary });
     });
   } catch (error) {

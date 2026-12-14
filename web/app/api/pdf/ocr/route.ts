@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DocToolsError, doctools, saveUpload, withWorkspace } from "@/lib/doctools";
+import { summaryOf } from "@/lib/route";
 
 export const runtime = "nodejs";
 export const maxDuration = 600;
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
       if (redo) args.push("--redo");
       if (password) args.push("-p", password);
       const stdout = await doctools(args);
-      return { pdf: await readFile(output), summary: /\(([^)]*)\)\s*$/.exec(stdout.trim())?.[1] ?? "" };
+      return { pdf: await readFile(output), summary: summaryOf(stdout) };
     });
 
     const stem = file.name.replace(/\.pdf$/i, "");

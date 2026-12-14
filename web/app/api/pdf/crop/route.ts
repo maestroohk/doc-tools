@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { doctools, saveUpload, withWorkspace } from "@/lib/doctools";
-import { SUMMARY_HEADER, fileResponse, handleError, isPageSpec, pdfField, problem, stemOf, text } from "@/lib/route";
+import { SUMMARY_HEADER, fileResponse, handleError, isPageSpec, pdfField, problem, stemOf, text, summaryOf } from "@/lib/route";
 
 export const runtime = "nodejs";
 
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
       if (pages) args.push("--pages", pages.replace(/\s/g, ""));
       if (password) args.push("-p", password);
       const stdout = await doctools(args);
-      const summary = /\(([^)]*)\)\s*$/.exec(stdout.trim())?.[1] ?? "";
+      const summary = summaryOf(stdout);
       return fileResponse(output, `${stem}-cropped.pdf`, { [SUMMARY_HEADER]: summary });
     });
   } catch (error) {

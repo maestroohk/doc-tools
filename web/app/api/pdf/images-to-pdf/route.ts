@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { doctools, saveUpload, withWorkspace } from "@/lib/doctools";
-import { fileFields, fileResponse, handleError, problem, text } from "@/lib/route";
+import { fileFields, fileResponse, handleError, problem, text, summaryOf } from "@/lib/route";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       const args = ["pdf", "from-images", ...paths, "-o", output, "--page-size", pageSize];
       if (marginText) args.push("--margin", String(margin));
       const stdout = await doctools(args);
-      const summary = /\(([^)]*)\)\s*$/.exec(stdout.trim())?.[1] ?? "";
+      const summary = summaryOf(stdout);
       return fileResponse(output, `${stem}.pdf`, { "X-Doctools-Summary": summary });
     });
   } catch (error) {
