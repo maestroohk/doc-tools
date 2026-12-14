@@ -143,7 +143,6 @@ const ALL_TOOLS: Tool[] = [
     category: "scans",
     summary: "List every barcode and QR code in a PDF, page by page.",
     keywords: ["qr", "barcode", "scan", "code", "read", "csv"],
-    status: "soon",
   },
   {
     slug: "split-stack",
@@ -151,7 +150,6 @@ const ALL_TOOLS: Tool[] = [
     category: "scans",
     summary: "Separate one long scan of many documents at blank pages or QR cover sheets.",
     keywords: ["separate", "stack", "batch", "blank", "separator", "qr", "cover sheet", "documents"],
-    status: "soon",
   },
 
   // ---- Edit & annotate ----
