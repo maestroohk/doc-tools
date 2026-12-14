@@ -1,0 +1,34 @@
+.tile {
+  cursor: default;
+}
+
+.tile:hover {
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* Where the page will be cut. */
+.cut {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 2px dashed var(--accent);
+  transform: translateX(-1px);
+  pointer-events: none;
+}
+
+/* Which half comes first in the result. */
+.half {
+  position: absolute;
+  top: 6px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
