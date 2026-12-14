@@ -1,0 +1,15 @@
+.labels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 12px 0 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.compare {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}

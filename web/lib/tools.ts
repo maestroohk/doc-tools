@@ -127,7 +127,6 @@ const ALL_TOOLS: Tool[] = [
     category: "scans",
     summary: "Straighten tilted pages, crop dark scanner edges and remove specks.",
     keywords: ["deskew", "straighten", "crop", "borders", "despeckle", "tilt", "black and white"],
-    status: "soon",
   },
   {
     slug: "split-spreads",
@@ -135,7 +134,6 @@ const ALL_TOOLS: Tool[] = [
     category: "scans",
     summary: "Cut two-page scans of open books into single pages.",
     keywords: ["book", "spread", "two pages", "gutter", "halve", "double"],
-    status: "soon",
   },
   {
     slug: "barcodes",
