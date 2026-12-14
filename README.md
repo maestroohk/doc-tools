@@ -75,6 +75,8 @@ doctools pdf clean scan.pdf --despeckle                # straighten, crop dark e
 doctools pdf split-spreads book.pdf --order ltr
 doctools pdf barcodes scan.pdf --csv -o codes.csv
 doctools pdf split-stack stack.pdf --at code --name-from-code --zip
+doctools pdf phone-scan IMG_1.jpg IMG_2.jpg -o scans.pdf --size a4   # flatten, straighten, even page sizes
+doctools pdf ocr-export scan.pdf -o scan.docx          # scans or photos -> Word, Markdown (.md) or text
 
 # Edit
 doctools pdf watermark report.pdf --text CONFIDENTIAL --opacity 0.25
@@ -83,8 +85,13 @@ doctools pdf number report.pdf --format "Page {n} of {total}"
 doctools pdf number report.pdf --bates ACME --digits 6
 doctools pdf resize report.pdf --size a4
 doctools pdf crop report.pdf --auto
+doctools pdf place contract.pdf --items items.json     # text, dates, ticks, signature images (Fill & sign)
+doctools pdf form-fields form.pdf                      # list form fields; fill with:
+doctools pdf fill-form form.pdf --data values.json     # or --csv people.csv for one PDF per row; --flatten
+doctools pdf flatten form.pdf                          # bake form fields and comments into the page
 
 # Convert
+doctools pdf to-word report.pdf                        # editable .docx (or -o report.md); scanned pages via OCR
 doctools pdf to-text report.pdf --format md
 doctools pdf tables report.pdf --format xlsx
 doctools pdf pdfa report.pdf --level 2b                # needs Ghostscript
@@ -92,11 +99,14 @@ doctools pdf pdfa report.pdf --level 2b                # needs Ghostscript
 # Security
 doctools pdf permissions report.pdf --owner-password X --no-print --no-copy
 doctools pdf strip report.pdf                          # remove metadata, attachments, scripts...
+doctools pdf find-sensitive report.pdf --terms "Jane Doe"   # emails, phones, cards, IBANs, names...
+doctools pdf redact report.pdf --find --terms "Jane Doe" --all-matches   # truly removes, then verifies
 
 # Inspect
 doctools pdf inspect report.pdf
 doctools pdf extract report.pdf --zip                  # images, attachments, links.csv
 doctools pdf bookmarks report.pdf --list
+doctools pdf compare old.pdf new.pdf --report changes.pdf
 ```
 
 Run `doctools pdf <command> --help` for every option.
@@ -121,16 +131,18 @@ each tool has its own page at `/tools/<name>`, and the sidebar (press `/` to sea
 | Category | Tools |
 |----------|-------|
 | Organize pages | Merge PDFs, Remove or keep pages, Reorder pages, Rotate pages, Split PDF (every N pages, ranges, bookmarks), Insert or duplicate pages |
-| Scans & OCR | Split into scans, Make searchable (OCR), Images to PDF, Remove blank pages, Shrink PDF, Clean up scans, Split book spreads, Read barcodes & QR codes, Split a scanned stack |
-| Edit & annotate | Watermark or stamp, Remove watermark, Page numbers (incl. Bates), Resize pages, Crop pages |
-| Convert | PDF to text (plain or Markdown), Tables to Excel/CSV, PDF to PDF/A |
-| Security & privacy | Add or remove a password, Restrict printing & copying, Remove hidden data |
-| Inspect | Document info, Extract images & attachments, Bookmarks |
+| Scans & OCR | Split into scans, Make searchable (OCR), Scans to Word or Markdown, Images to PDF, Remove blank pages, Shrink PDF, Clean up scans, Fix phone scans, Split book spreads, Read barcodes & QR codes, Split a scanned stack |
+| Edit & annotate | Watermark or stamp, Remove watermark, Page numbers (incl. Bates), Resize pages, Crop pages, Fill & sign, Fill PDF forms, Flatten |
+| Convert | PDF to Word, PDF to text (plain or Markdown), Tables to Excel/CSV, PDF to PDF/A |
+| Security & privacy | Add or remove a password, Restrict printing & copying, Remove hidden data, Redact |
+| Inspect | Document info, Extract images & attachments, Bookmarks, Compare PDFs |
 
 Page grids are built for long documents: thumbnails load only as they scroll into view, an
 S / M / L switch sets thumbnail size, and in Merge you can select pages (Shift-click for a range)
 and move them to the start, the end or any position without dragging. Password-protected PDFs
-prompt for the password. Everything runs on `localhost`; the server calls the
+prompt for the password. Slow tools (OCR, Shrink, scan clean-up, Scans to Word…) show a progress bar
+with time left and a Cancel button that stops the work on the server. Recognised and converted text
+can be copied straight from the page (all, per page or per paragraph, plain or Markdown). Everything runs on `localhost`; the server calls the
 same Python `doctools` package, so the UI and terminal always behave the same.
 
 ```powershell

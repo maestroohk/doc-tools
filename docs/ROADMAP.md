@@ -83,6 +83,10 @@ options form helpers, sample-file playground.
 > **Status (Dec 2026):** Phase 1 is complete, and so is most of Phase 2; Crop, Resize, Permissions, Tables
 > and PDF/A from later phases are done too. Added beyond the plan: **Remove watermark** (Edit) and
 > **Fix phone scans** (Scans: flattens photos of pages, evens out sizes, flags blurry pages).
+> Second round: **Fill & sign**, **Fill PDF forms** (incl. one PDF per spreadsheet row), **Flatten**,
+> **Compare PDFs**, **Redact** (real removal, verified), **PDF to Word** (built in, no `pdf2docx`),
+> **Scans to Word or Markdown** (OCR to .docx/.md/.txt with copy buttons), and progress bars with
+> Cancel on every slow tool.
 > Tools now live in their own modules with plug-in commands (`doctools/pdf/commands/`); see
 > [ADDING_A_TOOL.md](ADDING_A_TOOL.md).
 
@@ -130,14 +134,14 @@ Uses only `pypdf`, `pypdfium2` and `Pillow`, which are already dependencies.
 
 | Tool | Slug / command | What it does | Effort |
 |------|----------------|--------------|--------|
-| Add text / image / signature | `edit` / `pdf overlay` | Click on a page to place text boxes, images or a drawn/uploaded signature; save flattened | L |
-| Fill PDF forms | `fill-form` / `pdf form fill` | Show form fields as inputs; fill from the UI or a JSON/CSV file | M |
-| Flatten forms & annotations | `flatten` / `pdf flatten` | Bake fields and annotations into the page so they can't be edited | S |
+| ~~Add text / image / signature~~ ✓ done | `edit` / `pdf overlay` | Click on a page to place text boxes, images or a drawn/uploaded signature; save flattened | L |
+| ~~Fill PDF forms~~ ✓ done | `fill-form` / `pdf form fill` | Show form fields as inputs; fill from the UI or a JSON/CSV file | M |
+| ~~Flatten forms & annotations~~ ✓ done | `flatten` / `pdf flatten` | Bake fields and annotations into the page so they can't be edited | S |
 | Highlight & comment | `annotate` / `pdf annotate` | Highlight text, sticky notes, list/remove existing comments | L |
 | ~~Crop / trim margins~~ ✓ done | `crop` / `pdf crop` | Drag a crop box, or auto-trim white margins; apply to pages | M |
 | ~~Resize pages~~ ✓ done | `resize` / `pdf resize` | Letter ↔ A4 ↔ custom, fit or fill | S |
 | N-up & booklet | `n-up` / `pdf nup` | 2/4/6/9 pages per sheet; booklet imposition for fold-and-staple printing | M |
-| Compare PDFs | `compare` / `pdf compare` | Text diff per page plus visual overlay diff of renders; summary of changed pages | L |
+| ~~Compare PDFs~~ ✓ done | `compare` / `pdf compare` | Text diff per page plus visual overlay diff of renders; summary of changed pages | L |
 
 ---
 
@@ -146,7 +150,7 @@ Uses only `pypdf`, `pypdfium2` and `Pillow`, which are already dependencies.
 | Tool | Slug / command | What it does | Library | Effort |
 |------|----------------|--------------|---------|--------|
 | ~~Permissions~~ ✓ done | `permissions` / `pdf permissions` | Owner password with no-print / no-copy / no-edit flags | `pypdf` | S |
-| Redact | `redact` / `pdf redact` | Draw boxes or select text; **removes** the underlying text and image pixels (not just a black box), then verifies nothing remains | `pypdfium2` + rewrite | L |
+| ~~Redact~~ ✓ done | `redact` / `pdf redact` | Draw boxes or select text; **removes** the underlying text and image pixels (not just a black box), then verifies nothing remains | `pypdfium2` + rewrite | L |
 | Auto-redact patterns | `redact` + `--patterns` | Find emails, phone numbers, ID/account numbers, custom regex; review list before applying | — | M |
 | Check signatures | `verify-signature` / `pdf signatures` | List digital signatures, signer, time, whether the document changed after signing | `pyHanko` | M |
 | Sign digitally | `sign` / `pdf sign` | Sign with a local certificate (.pfx); visible signature box optional | `pyHanko` | M |
@@ -162,7 +166,7 @@ longer contain the redacted content.
 |------|----------------|-----------|-------------------|--------|
 | Office → PDF | `office-to-pdf` / `convert to-pdf` | Word, Excel, PowerPoint, ODF → PDF | LibreOffice (headless) | M |
 | Word → PDF | (same) | `.docx` → PDF | LibreOffice | — |
-| PDF → Word | `pdf-to-word` / `convert pdf-to-docx` | PDF → `.docx` (text PDFs; scans go through OCR first) | `pdf2docx` | L |
+| ~~PDF → Word~~ ✓ done | `pdf-to-word` / `convert pdf-to-docx` | PDF → `.docx` (text PDFs; scans go through OCR first) | `pdf2docx` | L |
 | ~~Tables → Excel / CSV~~ ✓ done | `tables` / `pdf tables` | Detect tables in a PDF and export each to a sheet | `pdfplumber` | M |
 | Excel / CSV → PDF | (Office → PDF) | Sheets → PDF with fit-to-width | LibreOffice | — |
 | HTML / Markdown → PDF | `html-to-pdf` / `convert html` | Pages or Markdown notes → PDF | headless Chromium (Playwright) or LibreOffice | M |
