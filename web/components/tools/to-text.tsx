@@ -4,6 +4,7 @@ import { useState } from "react";
 import { fromSpec, toSpec } from "@/lib/pages";
 import { usePdfPreview } from "@/lib/usePdfPreview";
 import { PdfDropzone, StatusLine } from "@/components/PdfDropzone";
+import CopyButton from "@/components/CopyButton";
 
 type Format = "txt" | "md";
 type Result = { text: string; format: Format; pagesWithText: number | null; pages: number | null };
@@ -61,12 +62,6 @@ export default function ToTextTool() {
     }
   }
 
-  async function copy() {
-    if (!result) return;
-    await navigator.clipboard.writeText(result.text);
-    setStatus({ kind: "ok", text: "Copied" });
-  }
-
   function save() {
     if (!result || !file) return;
     const type = result.format === "md" ? "text/markdown" : "text/plain";
@@ -120,9 +115,7 @@ export default function ToTextTool() {
           <div className="ocr-result-head">
             <strong>{result.format === "md" ? "Markdown" : "Plain text"}</strong>
             <span style={{ display: "flex", gap: 16 }}>
-              <button className="link-button" onClick={copy}>
-                Copy
-              </button>
+              <CopyButton text={result.text} label="Copy all" />
               <button className="link-button" onClick={save}>
                 Download
               </button>

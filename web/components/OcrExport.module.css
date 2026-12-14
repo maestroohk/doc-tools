@@ -1,0 +1,172 @@
+.panel {
+  margin: 24px 0 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.standalone {
+  display: block;
+}
+
+.heading {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.fileLink {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.files {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.result {
+  margin: 16px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.resultHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.download {
+  padding: 5px 12px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+}
+
+.pages {
+  max-height: 70vh;
+  overflow: auto;
+  padding: 4px 16px 16px;
+}
+
+.page + .page {
+  border-top: 1px solid var(--line);
+}
+
+.page {
+  padding: 12px 0;
+}
+
+.pageHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.block {
+  position: relative;
+  padding-right: 64px;
+  border-radius: var(--radius);
+}
+
+.block:hover,
+.block:focus-within {
+  background: var(--bg);
+}
+
+.blockCopy {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  opacity: 0;
+}
+
+.block:hover .blockCopy,
+.block:focus-within .blockCopy {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .blockCopy {
+    opacity: 1;
+  }
+}
+
+.block p {
+  margin: 0;
+  padding: 4px 6px;
+  line-height: 1.55;
+  user-select: text;
+}
+
+.title {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.h1 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.paragraph {
+  margin-bottom: 4px;
+}
+
+.item {
+  display: flex;
+  gap: 8px;
+}
+
+.marker {
+  min-width: 1.5em;
+  color: var(--muted);
+  text-align: right;
+}
+
+.figure {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.low {
+  text-decoration: underline dotted var(--muted);
+  text-underline-offset: 3px;
+}
