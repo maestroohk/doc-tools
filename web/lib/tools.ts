@@ -203,7 +203,7 @@ const ALL_TOOLS: Tool[] = [
     category: "edit",
     summary: "Fill in a PDF's form fields, or fill many copies from a spreadsheet.",
     keywords: ["form", "fields", "fill", "acroform", "csv", "mail merge", "checkbox"],
-    status: "soon",
+    status: "new",
   },
   {
     slug: "flatten",
