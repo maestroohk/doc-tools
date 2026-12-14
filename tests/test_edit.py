@@ -64,6 +64,17 @@ def test_watermark_behind_vs_on_top(tmp_path, text_pdf):
     assert behind.index(b" gs") < behind.index(b"(Page 1)")
 
 
+@pytest.mark.parametrize("extra", [[], ["--behind"], ["--position", "tile"]])
+def test_watermark_is_tagged_as_artifact(tmp_path, text_pdf, extra):
+    out = tmp_path / "w.pdf"
+    assert run("pdf", "watermark", text_pdf, "--text", "DRAFT", *extra, "-o", out) == 0
+    data = content_bytes(out)
+    start = data.index(b"/Artifact <</Type /Pagination /Subtype /Watermark>> BDC")
+    end = data.index(b"EMC", start)
+    assert start < data.index(b" gs") < data.index(b"BT", start) < end
+    assert (data.index(b"(Page 1)") < start) != ("--behind" in extra)
+
+
 def test_watermark_only_selected_pages(tmp_path, text_pdf):
     out = tmp_path / "w.pdf"
     assert run("pdf", "watermark", text_pdf, "--text", "PAID", "--angle", "0", "--pages", "2", "-o", out) == 0
