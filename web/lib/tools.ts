@@ -161,7 +161,6 @@ const ALL_TOOLS: Tool[] = [
     category: "edit",
     summary: "Add text or an image across pages, like CONFIDENTIAL, COPY or PAID.",
     keywords: ["stamp", "confidential", "draft", "copy", "paid", "logo", "overlay"],
-    status: "soon",
   },
   {
     slug: "page-numbers",
@@ -169,7 +168,6 @@ const ALL_TOOLS: Tool[] = [
     category: "edit",
     summary: "Number pages, add headers and footers, or Bates numbers for legal files.",
     keywords: ["numbering", "header", "footer", "bates", "page x of y"],
-    status: "soon",
   },
   {
     slug: "resize",
@@ -177,7 +175,6 @@ const ALL_TOOLS: Tool[] = [
     category: "edit",
     summary: "Change page size, such as Letter to A4, fitting the content.",
     keywords: ["a4", "letter", "legal", "page size", "scale", "paper"],
-    status: "soon",
   },
   {
     slug: "crop",
@@ -185,7 +182,6 @@ const ALL_TOOLS: Tool[] = [
     category: "edit",
     summary: "Trim margins, automatically or with a crop box you set.",
     keywords: ["trim", "margins", "cut", "whitespace", "crop box"],
-    status: "soon",
   },
 
   // ---- Convert ----
