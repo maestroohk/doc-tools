@@ -222,7 +222,6 @@ const ALL_TOOLS: Tool[] = [
     category: "security",
     summary: "Lock a PDF with a password, or save an unlocked copy.",
     keywords: ["password", "encrypt", "decrypt", "lock", "unlock", "protect"],
-    status: "soon",
   },
   {
     slug: "permissions",
@@ -230,7 +229,6 @@ const ALL_TOOLS: Tool[] = [
     category: "security",
     summary: "Stop people printing, copying or editing a PDF.",
     keywords: ["permissions", "no print", "no copy", "restrict", "owner password"],
-    status: "soon",
   },
   {
     slug: "clean-metadata",
@@ -238,7 +236,6 @@ const ALL_TOOLS: Tool[] = [
     category: "security",
     summary: "Strip author, software, history, attachments and scripts before sharing.",
     keywords: ["metadata", "privacy", "author", "strip", "clean", "hidden", "xmp"],
-    status: "soon",
   },
 
   // ---- Inspect ----
