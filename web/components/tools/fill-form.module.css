@@ -1,0 +1,236 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(280px, 520px);
+  gap: 28px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.form {
+  display: grid;
+  gap: 18px;
+}
+
+.group {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 12px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.group legend {
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border-left: 2px solid transparent;
+}
+
+.field.inline {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+
+.field.inline label {
+  order: 2;
+}
+
+.field.inline input {
+  order: 1;
+  margin: 0;
+}
+
+.activeField {
+  border-left-color: var(--accent);
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field input:not([type="checkbox"]):not([type="radio"]),
+.field textarea,
+.field select,
+.select select {
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+.field input:disabled,
+.field textarea:disabled,
+.field select:disabled {
+  color: var(--muted);
+  background: transparent;
+}
+
+.field input[type="checkbox"],
+.field input[type="radio"] {
+  accent-color: var(--accent);
+}
+
+.radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+}
+
+.radios label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 400;
+}
+
+.required {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.side {
+  position: sticky;
+  top: 72px;
+  display: grid;
+  gap: 10px;
+}
+
+.pager {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+}
+
+.pager button,
+.secondary {
+  padding: 4px 10px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: transparent;
+}
+
+.pager button:disabled {
+  opacity: 0.3;
+}
+
+.page {
+  position: relative;
+  width: 100%;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+
+.page canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.box {
+  position: absolute;
+  padding: 0;
+  border: 1px solid var(--muted);
+  border-radius: 2px;
+  background: transparent;
+  opacity: 0.7;
+}
+
+.box:hover {
+  border-color: var(--ink);
+  opacity: 1;
+}
+
+.activeBox {
+  border: 2px solid var(--accent);
+  opacity: 1;
+}
+
+.batch {
+  display: grid;
+  gap: 16px;
+  max-width: 720px;
+}
+
+.panel {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.panel h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.panel h4 {
+  margin: 0 0 4px;
+  font-size: 0.9rem;
+}
+
+.panel p {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+}
+
+.lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 24px;
+}
+
+.lists ul,
+.problems {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.lists ul {
+  color: var(--muted);
+}
+
+.problems {
+  color: var(--danger);
+}
+
+.select {
+  display: grid;
+  gap: 6px;
+  max-width: 420px;
+}
