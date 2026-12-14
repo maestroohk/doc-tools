@@ -30,6 +30,7 @@ import CleanMetadataTool from "@/components/tools/clean-metadata";
 import InfoTool from "@/components/tools/info";
 import ExtractTool from "@/components/tools/extract";
 import BookmarksTool from "@/components/tools/bookmarks";
+import PhoneScansTool from "@/components/tools/phone-scans";
 
 /**
  * Tool slug (from lib/tools.ts) → its screen. Planned tools already point at their file in
@@ -65,6 +66,7 @@ const VIEWS: Record<string, ComponentType> = {
   "info": InfoTool,
   "extract": ExtractTool,
   "bookmarks": BookmarksTool,
+  "phone-scans": PhoneScansTool,
 };
 
 export default function ToolView({ slug }: { slug: string }) {
