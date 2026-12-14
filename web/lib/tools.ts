@@ -93,6 +93,7 @@ const ALL_TOOLS: Tool[] = [
     keywords: ["ocr", "text", "recognize", "searchable", "tesseract", "copy"],
     requires: ["Tesseract"],
   },
+  { slug: "scan-to-word", name: "Scans to Word or Markdown", category: "scans", summary: "Turn scanned pages or photos into an editable Word, Markdown or text file.", keywords: ["ocr", "word", "docx", "markdown", "text", "photo", "image", "editable", "copy"], requires: ["Tesseract"], status: "new" },
   {
     slug: "images-to-pdf",
     name: "Images to PDF",

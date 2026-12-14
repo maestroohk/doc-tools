@@ -8,6 +8,7 @@ import JobProgress from "@/components/JobProgress";
 import { PdfDropzone, StatusLine } from "@/components/PdfDropzone";
 import LazyThumb from "@/components/LazyThumb";
 import { TileSizeControl, useTileSize } from "@/components/TileSize";
+import OcrExport from "@/components/OcrExport";
 
 type Engine = { available: boolean; languages: string[]; error?: string } | null;
 
@@ -190,6 +191,8 @@ export default function PdfOcr() {
       )}
 
       <StatusLine preview={preview} />
+
+      <OcrExport file={file} password={password} lang={lang} pages={total > 0 ? toSpec(included) : ""} />
     </section>
   );
 }
