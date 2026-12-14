@@ -121,7 +121,8 @@
 }
 
 .position {
-  flex: 1;
+  flex: 1 1 160px;
+  min-width: 160px;
   color: var(--muted);
   font-size: 14px;
 }
