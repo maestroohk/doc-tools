@@ -311,6 +311,11 @@ export default function RedactTool() {
   const [summary, setSummary] = useState<string | null>(null);
   const pageNodes = useRef(new Map<number, HTMLElement>());
   const findId = useRef(0);
+  const findPanel = useRef<HTMLDivElement>(null);
+  // On narrow windows the panel sits below the pages; bring it into view when it opens.
+  useEffect(() => {
+    if (findOpen) findPanel.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [findOpen]);
 
   useEffect(() => {
     setDrawn([]);
@@ -503,7 +508,7 @@ export default function RedactTool() {
               )}
 
               {findOpen && (
-                <div className={styles.panel}>
+                <div className={styles.panel} ref={findPanel}>
                   <h3>Find</h3>
                   <fieldset className={styles.kinds}>
                     <legend className={styles.small}>Look for</legend>
