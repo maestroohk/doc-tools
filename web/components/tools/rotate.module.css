@@ -1,0 +1,15 @@
+.turn {
+  display: block;
+  transition: transform 0.15s ease;
+}
+
+.angle {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.bar button:disabled {
+  opacity: 0.3;
+}

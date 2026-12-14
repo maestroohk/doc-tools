@@ -54,7 +54,6 @@ const ALL_TOOLS: Tool[] = [
     category: "organize",
     summary: "Drag pages into a new order, or move a selection to any position.",
     keywords: ["sort", "arrange", "order", "move", "rearrange"],
-    status: "soon",
   },
   {
     slug: "rotate",
@@ -62,7 +61,6 @@ const ALL_TOOLS: Tool[] = [
     category: "organize",
     summary: "Turn one, some or all pages by 90, 180 or 270 degrees.",
     keywords: ["turn", "landscape", "portrait", "orientation", "upside down", "sideways"],
-    status: "soon",
   },
   {
     slug: "split",
@@ -70,7 +68,6 @@ const ALL_TOOLS: Tool[] = [
     category: "organize",
     summary: "Cut a PDF into several files by page ranges, every N pages, or at bookmarks.",
     keywords: ["divide", "separate", "cut", "ranges", "chapters", "bookmarks"],
-    status: "soon",
   },
   {
     slug: "insert",
@@ -78,7 +75,6 @@ const ALL_TOOLS: Tool[] = [
     category: "organize",
     summary: "Add blank pages or pages from another PDF at any position, or duplicate pages.",
     keywords: ["add", "blank", "copy", "duplicate", "insert", "page"],
-    status: "soon",
   },
 
   // ---- Scans & OCR ----
