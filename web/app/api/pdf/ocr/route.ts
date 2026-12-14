@@ -1,6 +1,6 @@
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { DocToolsError, doctools, saveUpload, withWorkspace } from "@/lib/doctools";
+import { DocToolsError, doctools, saveUpload } from "@/lib/doctools";
+import { job } from "@/lib/jobs";
 import { summaryOf } from "@/lib/route";
 
 export const runtime = "nodejs";
@@ -17,7 +17,10 @@ export async function GET() {
   }
 }
 
-/** Returns the PDF with an invisible text layer added to its scanned pages. */
+/**
+ * Returns the PDF with an invisible text layer added to its scanned pages.
+ * With stream=1, streams progress instead and leaves the PDF at /api/jobs/<id> (see lib/jobs.ts).
+ */
 export async function POST(request: Request) {
   const form = await request.formData();
   const file = form.get("file");
@@ -30,30 +33,17 @@ export async function POST(request: Request) {
   if (!/^[a-z_]+(\+[a-z_]+)*$/i.test(lang)) return problem("Invalid language");
   if (pages && !/^\d+(-\d+)?(,\d+(-\d+)?)*$/.test(pages.replace(/\s/g, ""))) return problem("Invalid pages");
 
-  try {
-    const { pdf, summary } = await withWorkspace(async (dir) => {
-      const input = await saveUpload(dir, file, "input.pdf");
-      const output = join(dir, "output.pdf");
-      const args = ["pdf", "ocr", input, "--lang", lang, "-o", output];
-      if (pages) args.push("--pages", pages);
-      if (redo) args.push("--redo");
-      if (password) args.push("-p", password);
-      const stdout = await doctools(args);
-      return { pdf: await readFile(output), summary: summaryOf(stdout) };
-    });
-
-    const stem = file.name.replace(/\.pdf$/i, "");
-    return new Response(new Uint8Array(pdf), {
-      headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(`${stem}-searchable.pdf`)}`,
-        "X-Doctools-Summary": encodeURIComponent(summary),
-      },
-    });
-  } catch (error) {
-    if (error instanceof DocToolsError) return problem(error.message);
-    throw error;
-  }
+  const stem = file.name.replace(/\.pdf$/i, "");
+  return job(form, request.signal, async ({ dir, run }) => {
+    const input = await saveUpload(dir, file, "input.pdf");
+    const output = join(dir, "output.pdf");
+    const args = ["pdf", "ocr", input, "--lang", lang, "-o", output];
+    if (pages) args.push("--pages", pages);
+    if (redo) args.push("--redo");
+    if (password) args.push(`--password=${password}`);
+    const stdout = await run(args);
+    return { file: output, name: `${stem}-searchable.pdf`, summary: summaryOf(stdout) };
+  });
 }
 
 function problem(message: string) {

@@ -1,6 +1,7 @@
 import { join } from "node:path";
-import { doctools, saveUpload, withWorkspace } from "@/lib/doctools";
-import { SUMMARY_HEADER, fileFields, fileResponse, handleError, pdfField, problem, summaryOf, text } from "@/lib/route";
+import { saveUpload } from "@/lib/doctools";
+import { job } from "@/lib/jobs";
+import { fileFields, pdfField, problem, summaryOf, text } from "@/lib/route";
 
 export const runtime = "nodejs";
 export const maxDuration = 600;
@@ -15,6 +16,7 @@ const MAX_IMAGES = 300;
  * Form fields: file (one PDF of photos) or image0..imageN (photos, in order), size (auto | a4 | letter | legal),
  * mode (color | gray | bw), enhance ("true" or "false"), password?, name? (output stem),
  * action: "fix" (returns the PDF, summary in X-Doctools-Summary) or "preview" with page (a before/after JPEG).
+ * With stream=1, streams progress instead (see lib/jobs.ts).
  */
 export async function POST(request: Request) {
   const form = await request.formData();
@@ -42,8 +44,14 @@ export async function POST(request: Request) {
   const count = pdf ? Infinity : images.length;
   if (action === "preview" && (Number(page) < 1 || Number(page) > count)) return problem("That page does not exist");
 
-  try {
-    return await withWorkspace(async (dir) => {
+  // Show the user's file names instead of the temporary ones.
+  const message = (text: string) =>
+    pdf ? text : text.replace(/image-(\d+)\.[a-z0-9]+/gi, (_, i) => images[Number(i)]?.name ?? "photo");
+
+  return job(
+    form,
+    request.signal,
+    async ({ dir, run }) => {
       const inputs: string[] = [];
       if (pdf) {
         inputs.push(await saveUpload(dir, pdf, "input.pdf"));
@@ -57,16 +65,11 @@ export async function POST(request: Request) {
       const args = ["pdf", "phone-scan", ...inputs, "-o", output, "--size", size, "--mode", mode];
       if (enhance === "false") args.push("--no-enhance");
       if (action === "preview") args.push("--preview", page);
-      if (password) args.push("-p", password);
-      const stdout = await doctools(args);
+      if (password) args.push(`--password=${password}`);
+      const stdout = await run(args);
       const name = action === "preview" ? `${stem}-preview-p${page}.jpg` : `${stem}-fixed.pdf`;
-      return fileResponse(output, name, { [SUMMARY_HEADER]: summaryOf(stdout) });
-    });
-  } catch (error) {
-    if (error instanceof Error && !pdf) {
-      // Show the user's file names instead of the temporary ones.
-      error.message = error.message.replace(/image-(\d+)\.[a-z0-9]+/gi, (_, i) => images[Number(i)]?.name ?? "photo");
-    }
-    return handleError(error);
-  }
+      return { file: output, name, summary: summaryOf(stdout) };
+    },
+    { message },
+  );
 }

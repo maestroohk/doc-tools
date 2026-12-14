@@ -1,6 +1,7 @@
 import { join } from "node:path";
-import { doctools, saveUpload, withWorkspace } from "@/lib/doctools";
-import { fileResponse, handleError, pdfField, problem, stemOf, text, summaryOf } from "@/lib/route";
+import { saveUpload } from "@/lib/doctools";
+import { job } from "@/lib/jobs";
+import { pdfField, problem, stemOf, text, summaryOf } from "@/lib/route";
 
 export const runtime = "nodejs";
 export const maxDuration = 600;
@@ -10,6 +11,7 @@ const PRESETS = new Set(["email", "screen", "print"]);
 /**
  * Shrink a PDF. Form fields: file, preset (email | screen | print), dpi and quality (optional overrides),
  * grayscale ("true"), password (optional). The summary ("1.2 MB -> 300 KB, 75% smaller") is in X-Doctools-Summary.
+ * With stream=1, streams progress instead (see lib/jobs.ts).
  */
 export async function POST(request: Request) {
   const form = await request.formData();
@@ -28,20 +30,15 @@ export async function POST(request: Request) {
   if (qualityText && (!Number.isInteger(quality) || quality < 1 || quality > 95)) return problem("Quality must be between 1 and 95");
 
   const stem = stemOf(file);
-  try {
-    return await withWorkspace(async (dir) => {
-      const input = await saveUpload(dir, file, "input.pdf");
-      const output = join(dir, "output.pdf");
-      const args = ["pdf", "compress", input, "--preset", preset, "-o", output];
-      if (dpiText) args.push("--dpi", String(dpi));
-      if (qualityText) args.push("--quality", String(quality));
-      if (grayscale) args.push("--grayscale");
-      if (password) args.push("-p", password);
-      const stdout = await doctools(args);
-      const summary = summaryOf(stdout);
-      return fileResponse(output, `${stem}-small.pdf`, { "X-Doctools-Summary": summary });
-    });
-  } catch (error) {
-    return handleError(error);
-  }
+  return job(form, request.signal, async ({ dir, run }) => {
+    const input = await saveUpload(dir, file, "input.pdf");
+    const output = join(dir, "output.pdf");
+    const args = ["pdf", "compress", input, "--preset", preset, "-o", output];
+    if (dpiText) args.push("--dpi", String(dpi));
+    if (qualityText) args.push("--quality", String(quality));
+    if (grayscale) args.push("--grayscale");
+    if (password) args.push(`--password=${password}`);
+    const stdout = await run(args);
+    return { file: output, name: `${stem}-small.pdf`, summary: summaryOf(stdout) };
+  });
 }

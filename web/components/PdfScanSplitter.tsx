@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { fromSpec, toSpec } from "@/lib/pages";
 import { download, usePdfPreview } from "@/lib/usePdfPreview";
 import { PdfDropzone, StatusLine } from "@/components/PdfDropzone";
+import JobProgress from "@/components/JobProgress";
+import { useJob } from "@/lib/useJob";
 import LazyThumb from "@/components/LazyThumb";
 import { TileSizeControl, useTileSize } from "@/components/TileSize";
 
@@ -28,7 +30,8 @@ export default function PdfScanSplitter() {
   const [dpi, setDpi] = useState(300);
   const [included, setIncluded] = useState<Set<number>>(new Set());
   const [specText, setSpecText] = useState("");
-  const [busy, setBusy] = useState(false);
+  const job = useJob();
+  const busy = job.running;
   const preview = usePdfPreview((count) => {
     const all = new Set(Array.from({ length: count }, (_, i) => i + 1));
     setIncluded(all);
@@ -51,8 +54,7 @@ export default function PdfScanSplitter() {
 
   async function save() {
     if (!file || !included.size) return;
-    setBusy(true);
-    setStatus({ kind: "info", text: `Creating ${included.size} ${format === "pdf" ? "PDFs" : "images"}…` });
+    setStatus(null);
     try {
       const form = new FormData();
       form.append("file", file);
@@ -61,12 +63,15 @@ export default function PdfScanSplitter() {
       form.append("pages", toSpec(included));
       if (password) form.append("password", password);
       const name = `${file.name.replace(/\.pdf$/i, "")}-scans.zip`;
-      await download(await fetch("/api/pdf/split", { method: "POST", body: form }), name);
+      const response = await job.start(form, "/api/pdf/split");
+      if (!response) {
+        setStatus({ kind: "info", text: "Cancelled" });
+        return;
+      }
+      await download(response, name);
       setStatus({ kind: "ok", text: `Saved ${name} (${included.size} ${format === "pdf" ? "PDFs" : `${format.toUpperCase()} images`})` });
     } catch (error) {
       setStatus({ kind: "error", text: (error as Error).message });
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -125,6 +130,8 @@ export default function PdfScanSplitter() {
               {busy ? "Working…" : `Download ${included.size} ${included.size === 1 ? "file" : "files"} (.zip)`}
             </button>
           </div>
+
+          <JobProgress job={job} />
 
           <ol className="grid mode-keep" {...tiles.gridProps}>
             {pageNumbers.map((n) => {

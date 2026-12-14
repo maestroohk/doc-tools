@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { usePdfPreview } from "@/lib/usePdfPreview";
 import { PdfDropzone, StatusLine } from "@/components/PdfDropzone";
+import JobProgress from "@/components/JobProgress";
+import { useJob } from "@/lib/useJob";
 
 type Preset = "email" | "screen" | "print";
 
@@ -26,7 +28,8 @@ export default function CompressTool() {
   const [dpi, setDpi] = useState("");
   const [quality, setQuality] = useState("");
   const [grayscale, setGrayscale] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const job = useJob();
+  const busy = job.running;
   const [result, setResult] = useState<Result | null>(null);
   const preview = usePdfPreview(() => setResult(null));
   const { file, total, password, setStatus } = preview;
@@ -41,9 +44,8 @@ export default function CompressTool() {
 
   async function shrink() {
     if (!file) return;
-    setBusy(true);
     setResult(null);
-    setStatus({ kind: "info", text: `Shrinking ${file.name}…` });
+    setStatus(null);
     try {
       const form = new FormData();
       form.append("file", file);
@@ -52,7 +54,11 @@ export default function CompressTool() {
       if (quality) form.append("quality", quality);
       if (grayscale) form.append("grayscale", "true");
       if (password) form.append("password", password);
-      const response = await fetch("/api/pdf/compress", { method: "POST", body: form });
+      const response = await job.start(form, "/api/pdf/compress");
+      if (!response) {
+        setStatus({ kind: "info", text: "Cancelled" });
+        return;
+      }
       if (!response.ok) {
         const { error } = await response.json().catch(() => ({ error: response.statusText }));
         throw new Error(error);
@@ -66,8 +72,6 @@ export default function CompressTool() {
       setStatus({ kind: "ok", text: blob.size < file.size ? `Saved ${name}` : `Saved ${name}. It could not be made smaller, so it is unchanged.` });
     } catch (error) {
       setStatus({ kind: "error", text: (error as Error).message });
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -100,6 +104,8 @@ export default function CompressTool() {
               {busy ? "Shrinking…" : "Shrink"}
             </button>
           </div>
+
+          <JobProgress job={job} />
 
           <details>
             <summary>Advanced</summary>

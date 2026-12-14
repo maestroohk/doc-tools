@@ -1,7 +1,8 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { doctools, saveUpload, withWorkspace } from "@/lib/doctools";
-import { fileResponse, handleError, pdfField, problem, stemOf, text } from "@/lib/route";
+import { saveUpload } from "@/lib/doctools";
+import { job } from "@/lib/jobs";
+import { pdfField, problem, stemOf, text } from "@/lib/route";
 
 export const runtime = "nodejs";
 export const maxDuration = 600;
@@ -13,6 +14,7 @@ type StackPlan = { pages: number; separators: number[]; parts: StackPart[] };
  * Split a scanned stack at blank pages or barcode / QR cover sheets.
  * action "plan" returns the planned documents as JSON; action "split" returns them as a .zip
  * (optional field `names`: JSON list of file names, one per planned document).
+ * With stream=1, either action streams progress instead (see lib/jobs.ts).
  */
 export async function POST(request: Request) {
   const form = await request.formData();
@@ -45,30 +47,26 @@ export async function POST(request: Request) {
     }
   }
 
-  try {
-    return await withWorkspace(async (dir) => {
-      const stem = stemOf(file);
-      const input = await saveUpload(dir, file, `${stem}.pdf`);
-      const args = ["pdf", "split-stack", input, "--at", at];
-      if (at === "code" && pattern) args.push("--pattern", pattern);
-      if (at === "code" && nameFromCode) args.push("--name-from-code");
-      if (at === "blank" && threshold) args.push("--threshold", threshold);
-      if (keep) args.push("--keep-separators");
-      if (password) args.push("-p", password);
-      if (nameList) {
-        const namesFile = join(dir, "names.json");
-        await writeFile(namesFile, JSON.stringify(nameList), "utf-8");
-        args.push("--names", namesFile);
-      }
-      if (action === "plan") {
-        const plan = JSON.parse(await doctools([...args, "--dry-run", "--json"])) as StackPlan;
-        return Response.json(plan);
-      }
-      const output = join(dir, "output.zip");
-      await doctools([...args, "--zip", "-o", output]);
-      return fileResponse(output, `${stem}-documents.zip`);
-    });
-  } catch (error) {
-    return handleError(error);
-  }
+  return job(form, request.signal, async ({ dir, run }) => {
+    const stem = stemOf(file);
+    const input = await saveUpload(dir, file, `${stem}.pdf`);
+    const args = ["pdf", "split-stack", input, "--at", at];
+    if (at === "code" && pattern) args.push("--pattern", pattern);
+    if (at === "code" && nameFromCode) args.push("--name-from-code");
+    if (at === "blank" && threshold) args.push("--threshold", threshold);
+    if (keep) args.push("--keep-separators");
+    if (password) args.push(`--password=${password}`);
+    if (nameList) {
+      const namesFile = join(dir, "names.json");
+      await writeFile(namesFile, JSON.stringify(nameList), "utf-8");
+      args.push("--names", namesFile);
+    }
+    if (action === "plan") {
+      const plan = JSON.parse(await run([...args, "--dry-run", "--json"])) as StackPlan;
+      return { data: plan };
+    }
+    const output = join(dir, "output.zip");
+    await run([...args, "--zip", "-o", output]);
+    return { file: output, name: `${stem}-documents.zip` };
+  });
 }

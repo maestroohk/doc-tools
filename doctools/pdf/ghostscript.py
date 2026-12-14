@@ -55,10 +55,9 @@ def find_ghostscript() -> str:
 
 def run(args: list[str]) -> subprocess.CompletedProcess:
     """Run Ghostscript with `args` (the program is located automatically)."""
-    return subprocess.run(
-        [find_ghostscript(), *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-    )
+    from doctools import proc
+
+    return proc.run([find_ghostscript(), *args])  # tracked, so cancelling stops Ghostscript too
 
 
 def version() -> str:

@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { download, usePdfPreview } from "@/lib/usePdfPreview";
 import { PdfDropzone, StatusLine } from "@/components/PdfDropzone";
+import JobProgress from "@/components/JobProgress";
+import { useJob } from "@/lib/useJob";
 import LazyThumb from "@/components/LazyThumb";
 import { TileSizeControl, useTileSize } from "@/components/TileSize";
 import styles from "./barcodes.module.css";
@@ -12,7 +14,8 @@ type FoundCode = { page: number; format: string; text: string; x: number; y: num
 /** Lists every barcode and QR code in a PDF, with boxes drawn over the page thumbnails. */
 export default function BarcodesTool() {
   const [codes, setCodes] = useState<FoundCode[] | null>(null);
-  const [busy, setBusy] = useState(false);
+  const job = useJob();
+  const busy = job.running;
   const [active, setActive] = useState<number | null>(null);
   const [copied, setCopied] = useState<number | null>(null);
   const preview = usePdfPreview(() => {
@@ -32,11 +35,14 @@ export default function BarcodesTool() {
 
   async function find() {
     if (!file) return;
-    setBusy(true);
     setCodes(null);
-    setStatus({ kind: "info", text: `Looking for codes on ${total} page${total === 1 ? "" : "s"}…` });
+    setStatus(null);
     try {
-      const response = await fetch("/api/pdf/barcodes", { method: "POST", body: formData("json") });
+      const response = await job.start(formData("json"), "/api/pdf/barcodes");
+      if (!response) {
+        setStatus({ kind: "info", text: "Cancelled" });
+        return;
+      }
       const data = await response.json().catch(() => ({ error: response.statusText }));
       if (!response.ok) throw new Error(data.error);
       const found = data.codes as FoundCode[];
@@ -49,16 +55,20 @@ export default function BarcodesTool() {
       );
     } catch (error) {
       setStatus({ kind: "error", text: (error as Error).message });
-    } finally {
-      setBusy(false);
     }
   }
 
   async function saveCsv() {
-    if (!file) return;
+    if (!file || busy) return;
+    setStatus(null);
     try {
       const name = `${file.name.replace(/\.pdf$/i, "")}-codes.csv`;
-      await download(await fetch("/api/pdf/barcodes", { method: "POST", body: formData("csv") }), name);
+      const response = await job.start(formData("csv"), "/api/pdf/barcodes");
+      if (!response) {
+        setStatus({ kind: "info", text: "Cancelled" });
+        return;
+      }
+      await download(response, name);
       setStatus({ kind: "ok", text: `Saved ${name}` });
     } catch (error) {
       setStatus({ kind: "error", text: (error as Error).message });
@@ -95,7 +105,7 @@ export default function BarcodesTool() {
                 : `${codes.length} code${codes.length === 1 ? "" : "s"} found`}
             </span>
             {codes !== null && codes.length > 0 && (
-              <button className="link-button" onClick={saveCsv}>
+              <button className="link-button" disabled={busy} onClick={saveCsv}>
                 Download CSV
               </button>
             )}
@@ -103,6 +113,8 @@ export default function BarcodesTool() {
               {busy ? "Looking…" : "Find codes"}
             </button>
           </div>
+
+          <JobProgress job={job} />
 
           {codes !== null && codes.length > 0 && (
             <div className={styles.results}>

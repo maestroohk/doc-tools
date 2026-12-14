@@ -2,8 +2,8 @@
 
 import argparse
 import json
-import sys
 
+from doctools import progress as progress_lines
 from doctools.common import parse_ranges
 from doctools.errors import DocToolsError
 from doctools.pdf import cleanup
@@ -39,9 +39,7 @@ def cmd_clean(args: argparse.Namespace) -> None:
         raise DocToolsError("Nothing to do: choose at least one of --deskew, --crop-borders, --despeckle, --bw")
     path = output(args, "clean")
 
-    def progress(done: int, total: int) -> None:
-        print(f"Step {done} of {total}", file=sys.stderr, flush=True)
-
+    progress = progress_lines.step("Step {done} of {total}", "Cleaned page {done} of {total}")
     result = cleanup.clean_pdf(
         args.input, path, _pages(args, reader), options, dpi=args.dpi, password=args.password, progress=progress
     )

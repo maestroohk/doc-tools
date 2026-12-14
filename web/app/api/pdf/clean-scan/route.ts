@@ -1,6 +1,7 @@
 import { join } from "node:path";
-import { doctools, saveUpload, withWorkspace } from "@/lib/doctools";
-import { SUMMARY_HEADER, fileResponse, handleError, isPageSpec, pdfField, problem, stemOf, text, summaryOf } from "@/lib/route";
+import { saveUpload } from "@/lib/doctools";
+import { job } from "@/lib/jobs";
+import { isPageSpec, pdfField, problem, stemOf, text, summaryOf } from "@/lib/route";
 
 export const runtime = "nodejs";
 export const maxDuration = 600;
@@ -12,6 +13,7 @@ const OPERATIONS = ["deskew", "crop-borders", "despeckle", "bw"] as const;
  * Clean up scanned pages.
  * Form fields: file, password?, pages?, dpi?, deskew / crop-borders / despeckle / bw ("true" or "false"),
  * action: "clean" (returns the PDF) or "preview" with page (returns a before/after JPEG of that page).
+ * With stream=1, streams progress instead (see lib/jobs.ts).
  */
 export async function POST(request: Request) {
   const form = await request.formData();
@@ -31,24 +33,19 @@ export async function POST(request: Request) {
   if (action === "clean" && !OPERATIONS.some((name) => chosen[name])) return problem("Choose at least one clean-up step");
 
   const stem = stemOf(file);
-  try {
-    return await withWorkspace(async (dir) => {
-      const input = await saveUpload(dir, file, "input.pdf");
-      const output = join(dir, action === "preview" ? "preview.jpg" : "output.pdf");
-      const args = ["pdf", "clean", input, "--dpi", dpi, "-o", output];
-      for (const name of OPERATIONS) {
-        if (name === "deskew" || name === "crop-borders") args.push(chosen[name] ? `--${name}` : `--no-${name}`);
-        else if (chosen[name]) args.push(`--${name}`);
-      }
-      if (action === "preview") args.push("--preview", page);
-      else if (pages) args.push("--pages", pages.replace(/\s/g, ""));
-      if (password) args.push("-p", password);
-      const stdout = await doctools(args);
-      const summary = summaryOf(stdout);
-      const name = action === "preview" ? `${stem}-preview-p${page}.jpg` : `${stem}-clean.pdf`;
-      return fileResponse(output, name, { [SUMMARY_HEADER]: summary });
-    });
-  } catch (error) {
-    return handleError(error);
-  }
+  return job(form, request.signal, async ({ dir, run }) => {
+    const input = await saveUpload(dir, file, "input.pdf");
+    const output = join(dir, action === "preview" ? "preview.jpg" : "output.pdf");
+    const args = ["pdf", "clean", input, "--dpi", dpi, "-o", output];
+    for (const name of OPERATIONS) {
+      if (name === "deskew" || name === "crop-borders") args.push(chosen[name] ? `--${name}` : `--no-${name}`);
+      else if (chosen[name]) args.push(`--${name}`);
+    }
+    if (action === "preview") args.push("--preview", page);
+    else if (pages) args.push("--pages", pages.replace(/\s/g, ""));
+    if (password) args.push(`--password=${password}`);
+    const stdout = await run(args);
+    const name = action === "preview" ? `${stem}-preview-p${page}.jpg` : `${stem}-clean.pdf`;
+    return { file: output, name, summary: summaryOf(stdout) };
+  });
 }

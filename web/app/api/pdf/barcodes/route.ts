@@ -1,6 +1,7 @@
 import { join } from "node:path";
-import { doctools, saveUpload, withWorkspace } from "@/lib/doctools";
-import { fileResponse, handleError, isPageSpec, pdfField, problem, stemOf, text } from "@/lib/route";
+import { saveUpload } from "@/lib/doctools";
+import { job } from "@/lib/jobs";
+import { isPageSpec, pdfField, problem, stemOf, text } from "@/lib/route";
 
 export const runtime = "nodejs";
 export const maxDuration = 600;
@@ -9,7 +10,7 @@ type FoundCode = { page: number; format: string; text: string; x: number; y: num
 
 /**
  * Every barcode / QR code in the PDF. Returns { codes: [...] } as JSON, or a CSV download when
- * the form field `format` is "csv".
+ * the form field `format` is "csv". With stream=1, streams progress instead (see lib/jobs.ts).
  */
 export async function POST(request: Request) {
   const form = await request.formData();
@@ -24,22 +25,18 @@ export async function POST(request: Request) {
   if (formats && !/^[a-z0-9 _-]+(,[a-z0-9 _-]+)*$/i.test(formats)) return problem("Invalid barcode types");
   if (format !== "json" && format !== "csv") return problem(`Unknown format '${format}'`);
 
-  try {
-    return await withWorkspace(async (dir) => {
-      const input = await saveUpload(dir, file, "input.pdf");
-      const args = ["pdf", "barcodes", input];
-      if (pages) args.push("--pages", pages);
-      if (formats) args.push("--formats", formats);
-      if (password) args.push("-p", password);
-      if (format === "csv") {
-        const output = join(dir, "codes.csv");
-        await doctools([...args, "--csv", "-o", output]);
-        return fileResponse(output, `${stemOf(file)}-codes.csv`);
-      }
-      const codes = JSON.parse(await doctools([...args, "--json"])) as FoundCode[];
-      return Response.json({ codes });
-    });
-  } catch (error) {
-    return handleError(error);
-  }
+  return job(form, request.signal, async ({ dir, run }) => {
+    const input = await saveUpload(dir, file, "input.pdf");
+    const args = ["pdf", "barcodes", input];
+    if (pages) args.push("--pages", pages);
+    if (formats) args.push("--formats", formats);
+    if (password) args.push(`--password=${password}`);
+    if (format === "csv") {
+      const output = join(dir, "codes.csv");
+      await run([...args, "--csv", "-o", output]);
+      return { file: output, name: `${stemOf(file)}-codes.csv` };
+    }
+    const codes = JSON.parse(await run([...args, "--json"])) as FoundCode[];
+    return { data: { codes } };
+  });
 }

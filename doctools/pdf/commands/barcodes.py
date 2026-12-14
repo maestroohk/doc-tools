@@ -6,6 +6,7 @@ import json
 import sys
 from pathlib import Path
 
+from doctools import progress
 from doctools.common import parse_ranges
 from doctools.errors import DocToolsError
 from doctools.pdf import barcodes as ops
@@ -16,10 +17,7 @@ CSV_FIELDS = ["page", "format", "text", "x", "y", "w", "h"]
 
 
 def _progress(verb: str):
-    def report(done: int, total: int) -> None:
-        print(f"{verb} page {done} of {total}", file=sys.stderr, flush=True)
-
-    return report
+    return progress.step(verb + " page {done} of {total}")
 
 
 def _csv_text(codes: list[ops.Code]) -> str:

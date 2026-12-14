@@ -48,7 +48,10 @@ def register(sub):
   raise a `DocToolsError` with the pip extra to install if missing (`pip install -e .[scans]`).
 - External programs (Tesseract, Ghostscript) are found like `doctools/pdf/ocr.py` does, with an
   install hint when missing.
-- Long commands print progress to **stderr** as `Step 3 of 10` lines.
+- Long commands report progress with `doctools.progress.step(...)` (a `progress(done, total)` callback):
+  it prints the friendly `Step 3 of 10` line to **stderr** plus a machine line
+  (`@@progress {"done": 3, "total": 10, "label": "..."}`) that the web UI turns into a progress bar.
+- Run external programs through `doctools.proc.run(...)` so Cancel also stops them.
 - Use `encoding="utf-8"` for every text file you read or write.
 
 ## Tests
@@ -81,3 +84,7 @@ def register(sub):
   `web/lib/route.ts` (summaries may contain brackets) and send it in the `X-Doctools-Summary` header.
   Client screens can't import from `web/lib/route.ts` (it uses Node modules); use the header name as a string.
 - Pass passwords to commands as `--password=<pw>` so a password starting with "-" isn't read as an option.
+- Slow tools: wrap the route's work in `job(form, request.signal, async ({ dir, run }) => ...)` from
+  `web/lib/jobs.ts` (return `{ file, name, summary }` or `{ data }`), and on the screen use `useJob()` +
+  `<JobProgress job={job} />`; `job.start(form, url)` resolves with the same Response as before (null if
+  cancelled). See `components/tools/compress.tsx`.
