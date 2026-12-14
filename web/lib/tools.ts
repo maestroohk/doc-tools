@@ -122,6 +122,14 @@ const ALL_TOOLS: Tool[] = [
     keywords: ["deskew", "straighten", "crop", "borders", "despeckle", "tilt", "black and white"],
   },
   {
+    slug: "phone-scans",
+    name: "Fix phone scans",
+    category: "scans",
+    summary: "Flatten photos of pages taken with a phone: cut away the background, fix the angle, even out shadows and page sizes.",
+    keywords: ["phone", "camera", "photo", "perspective", "crop", "background", "shadow", "uneven", "blurry", "shaky", "camscanner"],
+    status: "new",
+  },
+  {
     slug: "split-spreads",
     name: "Split book spreads",
     category: "scans",
