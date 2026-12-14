@@ -141,7 +141,6 @@ export default function CompressTool() {
                 {formatSize(result.before)} → {formatSize(result.after)}
                 {saved > 0 ? ` (${saved}% smaller)` : ""}
               </strong>
-              {result.summary && <p>{result.summary}</p>}
               <p>
                 <a href={result.url} download={result.name}>
                   Download {result.name} again
