@@ -195,7 +195,6 @@ const ALL_TOOLS: Tool[] = [
     category: "convert",
     summary: "Get the text out of a PDF as plain text or Markdown.",
     keywords: ["text", "txt", "markdown", "md", "extract", "copy"],
-    status: "soon",
   },
   {
     slug: "tables",
@@ -248,7 +247,6 @@ const ALL_TOOLS: Tool[] = [
     category: "inspect",
     summary: "Page sizes, fonts, images, metadata, and which pages are scans.",
     keywords: ["properties", "metadata", "fonts", "details", "inspect", "page size"],
-    status: "soon",
   },
   {
     slug: "extract",
@@ -256,7 +254,6 @@ const ALL_TOOLS: Tool[] = [
     category: "inspect",
     summary: "Save every embedded image, attached file and link from a PDF.",
     keywords: ["images", "attachments", "links", "embedded", "export", "pictures"],
-    status: "soon",
   },
   {
     slug: "bookmarks",
@@ -264,7 +261,6 @@ const ALL_TOOLS: Tool[] = [
     category: "inspect",
     summary: "See, edit or create a PDF's bookmarks (table of contents).",
     keywords: ["outline", "toc", "table of contents", "chapters", "navigation"],
-    status: "soon",
   },
 ];
 
