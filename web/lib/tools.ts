@@ -216,6 +216,7 @@ const ALL_TOOLS: Tool[] = [
   },
 
   // ---- Convert ----
+  { slug: "pdf-to-word", name: "PDF to Word", category: "convert", summary: "Turn a PDF into an editable Word document, keeping headings, bold, tables, links and images.", keywords: ["word", "docx", "doc", "editable", "convert", "markdown", "md", "tables", "office"], status: "new" },
   {
     slug: "to-text",
     name: "PDF to text",

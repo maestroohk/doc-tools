@@ -1,0 +1,135 @@
+.hint {
+  margin: 4px 0 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.result {
+  margin: 16px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.resultHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.download {
+  padding: 5px 12px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+}
+
+.muted {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.pages {
+  max-height: 70vh;
+  overflow: auto;
+  padding: 4px 16px 16px;
+}
+
+.page {
+  padding: 12px 0;
+}
+
+.page + .page {
+  border-top: 1px solid var(--line);
+}
+
+.pageHead {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pages p {
+  margin: 0;
+  padding: 3px 0;
+  line-height: 1.55;
+  user-select: text;
+}
+
+.title {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.h1 {
+  margin-top: 6px !important;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.paragraph {
+  margin-bottom: 4px !important;
+}
+
+.center {
+  text-align: center;
+}
+
+.right {
+  text-align: right;
+}
+
+.item {
+  display: flex;
+  gap: 8px;
+}
+
+.marker {
+  min-width: 1.5em;
+  color: var(--muted);
+  text-align: right;
+}
+
+.figure,
+.note {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  margin: 6px 0 10px;
+}
+
+.table {
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table td {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  vertical-align: top;
+}

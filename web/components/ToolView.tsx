@@ -38,6 +38,7 @@ import FlattenTool from "@/components/tools/flatten";
 import CompareTool from "@/components/tools/compare";
 import RedactTool from "@/components/tools/redact";
 import ScanToWordTool from "@/components/tools/scan-to-word";
+import PdfToWordTool from "@/components/tools/pdf-to-word";
 
 /**
  * Tool slug (from lib/tools.ts) → its screen. Planned tools already point at their file in
@@ -49,6 +50,7 @@ const VIEWS: Record<string, ComponentType> = {
   "split-scans": PdfScanSplitter,
   ocr: PdfOcr,
   "scan-to-word": ScanToWordTool,
+  "pdf-to-word": PdfToWordTool,
   "reorder": ReorderTool,
   "rotate": RotateTool,
   "split": SplitTool,
