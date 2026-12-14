@@ -1,0 +1,149 @@
+/* Shared by the watermark, page-numbers, resize and crop screens. */
+
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.controls {
+  display: grid;
+  flex: 1 1 340px;
+  gap: 14px;
+  max-width: 560px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.label {
+  min-width: 90px;
+  color: var(--muted);
+}
+
+.row input[type="range"] {
+  flex: 1 1 160px;
+  accent-color: var(--ink);
+}
+
+.row input[type="text"],
+.row input[type="number"],
+.row select {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.row input[type="text"] {
+  flex: 1 1 200px;
+}
+
+.row input[type="number"] {
+  width: 90px;
+}
+
+.row input[type="color"] {
+  width: 40px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.value {
+  min-width: 48px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.positions {
+  display: grid;
+  grid-template-columns: repeat(3, 34px);
+  gap: 4px;
+}
+
+.positions button {
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.positions button[aria-checked="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.positions .empty {
+  visibility: hidden;
+}
+
+.figure {
+  margin: 0;
+}
+
+.frame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+
+.frame img,
+.frame :global(.placeholder) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.caption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.stamp {
+  position: absolute;
+  font-family: Helvetica, Arial, sans-serif;
+  line-height: 1;
+  white-space: pre;
+}
+
+.cropRect {
+  position: absolute;
+  outline: 1.5px solid var(--accent);
+  box-shadow: 0 0 0 9999px rgb(6 34 46 / 0.45);
+}
+
+.sizes {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
