@@ -5,13 +5,64 @@ import PdfMerge from "@/components/PdfMerge";
 import PdfOcr from "@/components/PdfOcr";
 import PdfPagePicker from "@/components/PdfPagePicker";
 import PdfScanSplitter from "@/components/PdfScanSplitter";
+import ReorderTool from "@/components/tools/reorder";
+import RotateTool from "@/components/tools/rotate";
+import SplitTool from "@/components/tools/split";
+import InsertTool from "@/components/tools/insert";
+import ImagesToPdfTool from "@/components/tools/images-to-pdf";
+import RemoveBlankTool from "@/components/tools/remove-blank";
+import CompressTool from "@/components/tools/compress";
+import CleanScanTool from "@/components/tools/clean-scan";
+import SplitSpreadsTool from "@/components/tools/split-spreads";
+import BarcodesTool from "@/components/tools/barcodes";
+import SplitStackTool from "@/components/tools/split-stack";
+import WatermarkTool from "@/components/tools/watermark";
+import PageNumbersTool from "@/components/tools/page-numbers";
+import ResizeTool from "@/components/tools/resize";
+import CropTool from "@/components/tools/crop";
+import ToTextTool from "@/components/tools/to-text";
+import TablesTool from "@/components/tools/tables";
+import PdfaTool from "@/components/tools/pdfa";
+import PasswordTool from "@/components/tools/password";
+import PermissionsTool from "@/components/tools/permissions";
+import CleanMetadataTool from "@/components/tools/clean-metadata";
+import InfoTool from "@/components/tools/info";
+import ExtractTool from "@/components/tools/extract";
+import BookmarksTool from "@/components/tools/bookmarks";
 
-/** Tool slug (from lib/tools.ts) → its UI. */
+/**
+ * Tool slug (from lib/tools.ts) → its screen. Planned tools already point at their file in
+ * components/tools/<slug>.tsx, so building a tool means editing only that file (and its route).
+ */
 const VIEWS: Record<string, ComponentType> = {
   merge: PdfMerge,
   "remove-pages": PdfPagePicker,
   "split-scans": PdfScanSplitter,
   ocr: PdfOcr,
+  "reorder": ReorderTool,
+  "rotate": RotateTool,
+  "split": SplitTool,
+  "insert": InsertTool,
+  "images-to-pdf": ImagesToPdfTool,
+  "remove-blank": RemoveBlankTool,
+  "compress": CompressTool,
+  "clean-scan": CleanScanTool,
+  "split-spreads": SplitSpreadsTool,
+  "barcodes": BarcodesTool,
+  "split-stack": SplitStackTool,
+  "watermark": WatermarkTool,
+  "page-numbers": PageNumbersTool,
+  "resize": ResizeTool,
+  "crop": CropTool,
+  "to-text": ToTextTool,
+  "tables": TablesTool,
+  "pdfa": PdfaTool,
+  "password": PasswordTool,
+  "permissions": PermissionsTool,
+  "clean-metadata": CleanMetadataTool,
+  "info": InfoTool,
+  "extract": ExtractTool,
+  "bookmarks": BookmarksTool,
 };
 
 export default function ToolView({ slug }: { slug: string }) {

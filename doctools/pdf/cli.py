@@ -9,20 +9,13 @@ from doctools.errors import DocToolsError
 from doctools.pdf import ocr
 from doctools.pdf import operations as ops
 
-PAGE_HELP = "1-based pages: '3', '2,5', '4-9', '10-' (to end), '-3' (up to 3)"
-
-
-def _load(args: argparse.Namespace):
-    return ops.open_pdf(require_file(args.input, ".pdf"), args.password)
-
-
-def _output(args: argparse.Namespace, suffix: str) -> Path:
-    return resolve_output(args.output, args.input, suffix, args.force)
-
-
-def _report(path: Path, reader, kept: int) -> None:
-    total = ops.page_count(reader)
-    print(f"Saved {path} ({kept} of {total} pages)")
+from doctools.pdf.cliutil import PAGE_HELP
+from doctools.pdf.cliutil import command as _command
+from doctools.pdf.cliutil import load as _load
+from doctools.pdf.cliutil import output as _output
+from doctools.pdf.cliutil import parts_output as _parts_output_base
+from doctools.pdf.cliutil import report as _report
+from doctools.pdf.cliutil import report_parts as _report_parts
 
 
 def cmd_info(args: argparse.Namespace) -> None:
@@ -92,23 +85,6 @@ def cmd_merge(args: argparse.Namespace) -> None:
     print(f"Saved {path} ({sum(len(p) for _, p in sources)} pages from {len(sources)} files)")
 
 
-def _parts_output(args: argparse.Namespace, suffix: str) -> Path:
-    output = args.output or args.input.with_name(f"{args.input.stem}-{suffix}")
-    if args.zip and output.suffix.lower() != ".zip":
-        output = output.with_name(f"{output.name}.zip")
-    if output.suffix.lower() == ".zip" and output.exists() and not args.force:
-        raise DocToolsError(f"{output} already exists; pass --force to overwrite")
-    return output
-
-
-def _report_parts(written: list[Path], output: Path, kind: str) -> None:
-    if output.suffix.lower() == ".zip":
-        print(f"Saved {output} ({len(written)} {kind})")
-    else:
-        for path in written:
-            print(f"Saved {path}")
-
-
 def cmd_split(args: argparse.Namespace) -> None:
     reader = _load(args)
     total = ops.page_count(reader)
@@ -116,7 +92,7 @@ def cmd_split(args: argparse.Namespace) -> None:
         groups = [parse_sequence(group, total) for group in args.ranges.split(";")]
     else:
         groups = [list(range(start, min(start + args.every, total + 1))) for start in range(1, total + 1, args.every)]
-    output = _parts_output(args, "split")
+    output = _parts_output_base(args, "split")
     _report_parts(ops.split(reader, groups, output, args.input.stem), output, "PDFs")
 
 
@@ -124,7 +100,7 @@ def cmd_images(args: argparse.Namespace) -> None:
     reader = _load(args)
     total = ops.page_count(reader)
     pages = parse_ranges(args.pages, total) if args.pages else list(range(1, total + 1))
-    output = _parts_output(args, "scans")
+    output = _parts_output_base(args, "scans")
     written = ops.to_images(
         args.input, pages, output, args.input.stem,
         fmt=args.format, dpi=args.dpi, quality=args.quality, password=args.password,
@@ -163,16 +139,6 @@ def cmd_unlock(args: argparse.Namespace) -> None:
     reader = _load(args)
     path = ops.set_password(reader, None, _output(args, "unlocked"))
     print(f"Saved {path} (no password)")
-
-
-def _command(sub, name: str, help_text: str, handler, output_help: str = "Output file") -> argparse.ArgumentParser:
-    parser = sub.add_parser(name, help=help_text, description=help_text)
-    parser.add_argument("input", type=Path, help="Source PDF")
-    parser.add_argument("-o", "--output", type=Path, help=output_help)
-    parser.add_argument("-p", "--password", help="Password to open an encrypted PDF")
-    parser.add_argument("--force", action="store_true", help="Overwrite existing output")
-    parser.set_defaults(handler=handler)
-    return parser
 
 
 def register(formats: argparse._SubParsersAction) -> None:
@@ -240,3 +206,8 @@ def register(formats: argparse._SubParsersAction) -> None:
     )
 
     _command(sub, "unlock", "Save a copy without a password (needs -p)", cmd_unlock)
+
+    # Plug-in commands: every module in doctools/pdf/commands/ registers itself.
+    from doctools.pdf import commands
+
+    commands.register_all(sub)

@@ -24,11 +24,11 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - name: Install Tesseract (OCR tests)
+      - name: Install Tesseract and Ghostscript
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng fonts-dejavu-core
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng fonts-dejavu-core ghostscript
       - name: Install doctools
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev,scans,convert]"
       - name: Run tests
         run: python -m pytest -q -ra
 

@@ -1,6 +1,9 @@
 /**
- * Every tool in the suite. To add one: add an entry here and its component in components/ToolView.tsx.
- * The home page, sidebar, search and /tools/<slug> pages are all built from this list.
+ * Every tool in the suite. The home page, sidebar, search and /tools/<slug> pages are built from this list.
+ *
+ * To add a tool: add an entry here, put its screen in components/tools/<slug>.tsx and map it in
+ * components/ToolView.tsx. Tools with `status: "soon"` are planned: they are hidden everywhere until
+ * that line is removed (or changed to "new").
  */
 
 export type Category = { id: string; label: string };
@@ -13,8 +16,8 @@ export type Tool = {
   summary: string;
   /** Extra words people might search for. */
   keywords: string[];
-  /** Badge on the card and sidebar. */
-  status?: "new" | "beta";
+  /** "new"/"beta" show a flag; "soon" hides the tool until it is built. */
+  status?: "new" | "beta" | "soon";
   /** Programs that must be installed separately, shown on the card. */
   requires?: string[];
 };
@@ -22,11 +25,14 @@ export type Tool = {
 export const CATEGORIES: Category[] = [
   { id: "organize", label: "Organize pages" },
   { id: "scans", label: "Scans & OCR" },
+  { id: "edit", label: "Edit & annotate" },
   { id: "convert", label: "Convert" },
-  { id: "security", label: "Security" },
+  { id: "security", label: "Security & privacy" },
+  { id: "inspect", label: "Inspect" },
 ];
 
-export const TOOLS: Tool[] = [
+const ALL_TOOLS: Tool[] = [
+  // ---- Organize pages ----
   {
     slug: "merge",
     name: "Merge PDFs",
@@ -43,6 +49,40 @@ export const TOOLS: Tool[] = [
     keywords: ["delete", "trim", "extract", "select"],
   },
   {
+    slug: "reorder",
+    name: "Reorder pages",
+    category: "organize",
+    summary: "Drag pages into a new order, or move a selection to any position.",
+    keywords: ["sort", "arrange", "order", "move", "rearrange"],
+    status: "soon",
+  },
+  {
+    slug: "rotate",
+    name: "Rotate pages",
+    category: "organize",
+    summary: "Turn one, some or all pages by 90, 180 or 270 degrees.",
+    keywords: ["turn", "landscape", "portrait", "orientation", "upside down", "sideways"],
+    status: "soon",
+  },
+  {
+    slug: "split",
+    name: "Split PDF",
+    category: "organize",
+    summary: "Cut a PDF into several files by page ranges, every N pages, or at bookmarks.",
+    keywords: ["divide", "separate", "cut", "ranges", "chapters", "bookmarks"],
+    status: "soon",
+  },
+  {
+    slug: "insert",
+    name: "Insert or duplicate pages",
+    category: "organize",
+    summary: "Add blank pages or pages from another PDF at any position, or duplicate pages.",
+    keywords: ["add", "blank", "copy", "duplicate", "insert", "page"],
+    status: "soon",
+  },
+
+  // ---- Scans & OCR ----
+  {
     slug: "split-scans",
     name: "Split into scans",
     category: "scans",
@@ -57,7 +97,179 @@ export const TOOLS: Tool[] = [
     keywords: ["ocr", "text", "recognize", "searchable", "tesseract", "copy"],
     requires: ["Tesseract"],
   },
+  {
+    slug: "images-to-pdf",
+    name: "Images to PDF",
+    category: "scans",
+    summary: "Turn photos and scanned images into one PDF, in the order you choose.",
+    keywords: ["jpg", "jpeg", "png", "photos", "pictures", "convert", "combine", "heic"],
+    status: "soon",
+  },
+  {
+    slug: "remove-blank",
+    name: "Remove blank pages",
+    category: "scans",
+    summary: "Find empty pages (like the backs of single-sided scans) and drop them.",
+    keywords: ["blank", "empty", "white", "backs", "delete"],
+    status: "soon",
+  },
+  {
+    slug: "compress",
+    name: "Shrink PDF",
+    category: "scans",
+    summary: "Make a big scanned PDF small enough to email, with size presets.",
+    keywords: ["compress", "reduce", "size", "smaller", "email", "optimize", "mb"],
+    status: "soon",
+  },
+  {
+    slug: "clean-scan",
+    name: "Clean up scans",
+    category: "scans",
+    summary: "Straighten tilted pages, crop dark scanner edges and remove specks.",
+    keywords: ["deskew", "straighten", "crop", "borders", "despeckle", "tilt", "black and white"],
+    status: "soon",
+  },
+  {
+    slug: "split-spreads",
+    name: "Split book spreads",
+    category: "scans",
+    summary: "Cut two-page scans of open books into single pages.",
+    keywords: ["book", "spread", "two pages", "gutter", "halve", "double"],
+    status: "soon",
+  },
+  {
+    slug: "barcodes",
+    name: "Read barcodes & QR codes",
+    category: "scans",
+    summary: "List every barcode and QR code in a PDF, page by page.",
+    keywords: ["qr", "barcode", "scan", "code", "read", "csv"],
+    status: "soon",
+  },
+  {
+    slug: "split-stack",
+    name: "Split a scanned stack",
+    category: "scans",
+    summary: "Separate one long scan of many documents at blank pages or QR cover sheets.",
+    keywords: ["separate", "stack", "batch", "blank", "separator", "qr", "cover sheet", "documents"],
+    status: "soon",
+  },
+
+  // ---- Edit & annotate ----
+  {
+    slug: "watermark",
+    name: "Watermark or stamp",
+    category: "edit",
+    summary: "Add text or an image across pages, like CONFIDENTIAL, COPY or PAID.",
+    keywords: ["stamp", "confidential", "draft", "copy", "paid", "logo", "overlay"],
+    status: "soon",
+  },
+  {
+    slug: "page-numbers",
+    name: "Page numbers",
+    category: "edit",
+    summary: "Number pages, add headers and footers, or Bates numbers for legal files.",
+    keywords: ["numbering", "header", "footer", "bates", "page x of y"],
+    status: "soon",
+  },
+  {
+    slug: "resize",
+    name: "Resize pages",
+    category: "edit",
+    summary: "Change page size, such as Letter to A4, fitting the content.",
+    keywords: ["a4", "letter", "legal", "page size", "scale", "paper"],
+    status: "soon",
+  },
+  {
+    slug: "crop",
+    name: "Crop pages",
+    category: "edit",
+    summary: "Trim margins, automatically or with a crop box you set.",
+    keywords: ["trim", "margins", "cut", "whitespace", "crop box"],
+    status: "soon",
+  },
+
+  // ---- Convert ----
+  {
+    slug: "to-text",
+    name: "PDF to text",
+    category: "convert",
+    summary: "Get the text out of a PDF as plain text or Markdown.",
+    keywords: ["text", "txt", "markdown", "md", "extract", "copy"],
+    status: "soon",
+  },
+  {
+    slug: "tables",
+    name: "Tables to Excel",
+    category: "convert",
+    summary: "Find tables in a PDF and save them as an Excel workbook or CSV files.",
+    keywords: ["excel", "xlsx", "csv", "spreadsheet", "table", "extract"],
+    status: "soon",
+  },
+  {
+    slug: "pdfa",
+    name: "PDF to PDF/A",
+    category: "convert",
+    summary: "Convert to PDF/A, the long-term archive format courts and governments ask for.",
+    keywords: ["archive", "pdf/a", "pdfa", "court", "filing", "long-term"],
+    requires: ["Ghostscript"],
+    status: "soon",
+  },
+
+  // ---- Security & privacy ----
+  {
+    slug: "password",
+    name: "Add or remove a password",
+    category: "security",
+    summary: "Lock a PDF with a password, or save an unlocked copy.",
+    keywords: ["password", "encrypt", "decrypt", "lock", "unlock", "protect"],
+    status: "soon",
+  },
+  {
+    slug: "permissions",
+    name: "Restrict printing & copying",
+    category: "security",
+    summary: "Stop people printing, copying or editing a PDF.",
+    keywords: ["permissions", "no print", "no copy", "restrict", "owner password"],
+    status: "soon",
+  },
+  {
+    slug: "clean-metadata",
+    name: "Remove hidden data",
+    category: "security",
+    summary: "Strip author, software, history, attachments and scripts before sharing.",
+    keywords: ["metadata", "privacy", "author", "strip", "clean", "hidden", "xmp"],
+    status: "soon",
+  },
+
+  // ---- Inspect ----
+  {
+    slug: "info",
+    name: "Document info",
+    category: "inspect",
+    summary: "Page sizes, fonts, images, metadata, and which pages are scans.",
+    keywords: ["properties", "metadata", "fonts", "details", "inspect", "page size"],
+    status: "soon",
+  },
+  {
+    slug: "extract",
+    name: "Extract images & attachments",
+    category: "inspect",
+    summary: "Save every embedded image, attached file and link from a PDF.",
+    keywords: ["images", "attachments", "links", "embedded", "export", "pictures"],
+    status: "soon",
+  },
+  {
+    slug: "bookmarks",
+    name: "Bookmarks",
+    category: "inspect",
+    summary: "See, edit or create a PDF's bookmarks (table of contents).",
+    keywords: ["outline", "toc", "table of contents", "chapters", "navigation"],
+    status: "soon",
+  },
 ];
+
+/** Tools that are built (planned "soon" tools are left out everywhere). */
+export const TOOLS: Tool[] = ALL_TOOLS.filter((tool) => tool.status !== "soon");
 
 export function findTool(slug: string): Tool | undefined {
   return TOOLS.find((tool) => tool.slug === slug);
