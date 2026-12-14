@@ -298,7 +298,7 @@ const ALL_TOOLS: Tool[] = [
     category: "inspect",
     summary: "See what changed between two versions of a PDF, page by page.",
     keywords: ["diff", "compare", "changes", "versions", "difference", "redline"],
-    status: "soon",
+    status: "new",
   },
 ];
 
