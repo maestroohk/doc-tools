@@ -531,6 +531,8 @@ def find_figures(image, lines: list[Line], hints: list[Box], dpi: float) -> list
         w, h = box[2] - box[0], box[3] - box[1]
         if w < width * 0.06 or h < height * 0.04 or w * h < width * height * 0.008:
             return False
+        if w * h > width * height * 0.85:
+            return False  # the background around a photographed page, not a picture on it
         touches = box[0] <= cell or box[1] <= cell or box[2] >= width - cell or box[3] >= height - cell
         return not (touches and min(w / width, h / height) < 0.1)  # scanner edges and shadows
 
@@ -545,6 +547,13 @@ def find_figures(image, lines: list[Line], hints: list[Box], dpi: float) -> list
         else:
             merged.append(box)
     return [(max(0, b[0]), max(0, b[1]), min(width, b[2]), min(height, b[3])) for b in merged]
+
+
+def _mostly_inside(box: Box, outer: Box, share: float = 0.8) -> bool:
+    w = max(0.0, min(box[2], outer[2]) - max(box[0], outer[0]))
+    h = max(0.0, min(box[3], outer[3]) - max(box[1], outer[1]))
+    area = max(1e-9, (box[2] - box[0]) * (box[3] - box[1]))
+    return w * h / area >= share
 
 
 def _place_figures(blocks: list[Block], figures: list[Block]) -> list[Block]:
@@ -759,6 +768,14 @@ def recognise(
             sizes = [l.size for l in page.lines for _ in l.words]
             body = statistics.median(sizes) if len(sizes) >= 20 else doc_body
             page.blocks = build_blocks(page, body)
+            if images == "none" and source.image is not None:
+                # Still find pictures, only to drop Tesseract's guesses at text inside them.
+                with Image.open(source.image) as picture:
+                    boxes = find_figures(picture, page.lines, page.figure_boxes, source.dpi)
+                page.blocks = [
+                    b for b in page.blocks
+                    if not (len(b.text.split()) <= 8 and any(_mostly_inside(b.box, f) for f in boxes))
+                ]
             if images != "none" and source.image is not None:
                 with Image.open(source.image) as picture:
                     picture.load()
@@ -769,6 +786,11 @@ def recognise(
                             buffer = io.BytesIO()
                             picture.crop(tuple(round(v) for v in box)).save(buffer, "PNG", optimize=True)
                             figures.append(Block("figure", box=box, image=buffer.getvalue()))
+                        # Short "text" inside a picture is Tesseract guessing at the drawing: drop it.
+                        page.blocks = [
+                            b for b in page.blocks
+                            if not (len(b.text.split()) <= 8 and any(_mostly_inside(b.box, f) for f in boxes))
+                        ]
                         page.blocks = _place_figures(page.blocks, figures)
                     else:
                         scale = min(1.0, 150 / source.dpi)

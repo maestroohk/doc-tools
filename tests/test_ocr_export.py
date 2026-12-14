@@ -457,3 +457,21 @@ def test_preview_json_alongside(scans, tmp_path):
     out, preview = tmp_path / "s.txt", tmp_path / "s.json"
     assert run("pdf", "ocr-export", scans["picture"], "-o", out, "--preview-json", preview) == 0
     assert json.loads(preview.read_text(encoding="utf-8"))["pages"][0]["ocr"] is True
+
+
+@needs_tesseract
+def test_photo_background_and_picture_noise_are_not_kept(tmp_path):
+    # A tilted page photographed on a grey table: the background must not become a whole-page
+    # picture, and Tesseract's guesses at "text" inside a real picture must be dropped.
+    photo = structured_page(1).convert("RGB").rotate(-1.2, expand=True, fillcolor=(205, 205, 200))
+    photo.save(tmp_path / "photo.jpg", quality=85)
+    picture_page().convert("RGB").save(tmp_path / "picture.jpg", quality=85)
+    for images in ("figures", "none"):
+        out = tmp_path / f"out-{images}.json"
+        assert run("pdf", "ocr-export", tmp_path / "photo.jpg", tmp_path / "picture.jpg", "-o", out,
+                   "--images", images) == 0
+        pages = json.loads(out.read_text(encoding="utf-8"))["pages"]
+        assert not any(b["type"] == "figure" for b in pages[0]["blocks"])
+        texts = [b["text"] for b in pages[1]["blocks"] if b["type"] != "figure"]
+        assert texts == ["Text above the picture goes here.", "Text below the picture goes here."], texts
+        assert sum(b["type"] == "figure" for b in pages[1]["blocks"]) == (1 if images == "figures" else 0)
