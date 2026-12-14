@@ -17,12 +17,11 @@ from collections import Counter
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
 from pathlib import Path
-from xml.sax.saxutils import escape as _xml_escape
 
 from doctools.common import parse_ranges
 from doctools.errors import DocToolsError
+from doctools.pdf import docx_writer as _docx
 from doctools.pdf import ocr as _ocr
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp", ".gif"}
@@ -908,229 +907,53 @@ def to_json(document: Document) -> dict:
 
 # ---- Word (.docx) ---------------------------------------------------------------------------
 
-_INVALID_XML = re.compile("[^\x09\x0a\x0d\x20-퟿-�\U00010000-\U0010ffff]")
-
-
-def xml_text(text: str) -> str:
-    return _xml_escape(_INVALID_XML.sub("", text), {'"': "&quot;"})
-
-
-_NS = {
-    "w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
-    "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
-    "wp": "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing",
-    "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
-    "pic": "http://schemas.openxmlformats.org/drawingml/2006/picture",
-}
-_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
-_XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-
-_CONTENT_TYPES = _XML_HEAD + (
-    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
-    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
-    '<Default Extension="xml" ContentType="application/xml"/>'
-    '<Default Extension="png" ContentType="image/png"/>'
-    '<Default Extension="jpeg" ContentType="image/jpeg"/>'
-    '<Override PartName="/word/document.xml" '
-    'ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
-    '<Override PartName="/word/styles.xml" '
-    'ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
-    '<Override PartName="/word/numbering.xml" '
-    'ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>'
-    '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'
-    '<Override PartName="/docProps/app.xml" '
-    'ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>'
-    "</Types>"
-)
-
-_ROOT_RELS = _XML_HEAD + (
-    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-    f'<Relationship Id="rId1" Type="{_REL}/officeDocument" Target="word/document.xml"/>'
-    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" '
-    'Target="docProps/core.xml"/>'
-    f'<Relationship Id="rId3" Type="{_REL}/extended-properties" Target="docProps/app.xml"/>'
-    "</Relationships>"
-)
-
-
-def _style(style_id: str, name: str, ppr: str = "", rpr: str = "", based: str | None = "Normal",
-           next_style: str | None = None, extra: str = "") -> str:
-    parts = [f'<w:style w:type="paragraph" w:styleId="{style_id}"><w:name w:val="{name}"/>']
-    if based:
-        parts.append(f'<w:basedOn w:val="{based}"/>')
-    if next_style:
-        parts.append(f'<w:next w:val="{next_style}"/>')
-    parts.append(extra)
-    if ppr:
-        parts.append(f"<w:pPr>{ppr}</w:pPr>")
-    if rpr:
-        parts.append(f"<w:rPr>{rpr}</w:rPr>")
-    parts.append("</w:style>")
-    return "".join(parts)
-
-
-_STYLES = _XML_HEAD + (
-    f'<w:styles xmlns:w="{_NS["w"]}">'
-    "<w:docDefaults><w:rPrDefault><w:rPr>"
-    '<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/>'
-    '<w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-GB"/>'
-    "</w:rPr></w:rPrDefault>"
-    '<w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault>'
-    "</w:docDefaults>"
-    + _style("Normal", "Normal", based=None, extra='<w:qFormat/>').replace('w:styleId="Normal"', 'w:default="1" w:styleId="Normal"')
-    + _style("Title", "Title", '<w:spacing w:after="240"/><w:contextualSpacing/>',
-             '<w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light"/><w:kern w:val="28"/><w:sz w:val="52"/><w:szCs w:val="52"/>',
-             next_style="Normal", extra="<w:qFormat/>")
-    + _style("Heading1", "heading 1", '<w:keepNext/><w:keepLines/><w:spacing w:before="360" w:after="120"/><w:outlineLvl w:val="0"/>',
-             '<w:b/><w:bCs/><w:sz w:val="32"/><w:szCs w:val="32"/>', next_style="Normal", extra="<w:qFormat/>")
-    + _style("Heading2", "heading 2", '<w:keepNext/><w:keepLines/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="1"/>',
-             '<w:b/><w:bCs/><w:sz w:val="26"/><w:szCs w:val="26"/>', next_style="Normal", extra="<w:qFormat/>")
-    + _style("Heading3", "heading 3", '<w:keepNext/><w:keepLines/><w:spacing w:before="200" w:after="60"/><w:outlineLvl w:val="2"/>',
-             '<w:b/><w:bCs/><w:sz w:val="24"/><w:szCs w:val="24"/>', next_style="Normal", extra="<w:qFormat/>")
-    + _style("ListBullet", "List Bullet", '<w:numPr><w:numId w:val="1"/></w:numPr><w:spacing w:after="60"/><w:ind w:left="720" w:hanging="360"/>')
-    + _style("ListNumber", "List Number", '<w:numPr><w:numId w:val="2"/></w:numPr><w:spacing w:after="60"/><w:ind w:left="720" w:hanging="360"/>')
-    + _style("Caption", "caption", "", '<w:i/><w:iCs/><w:color w:val="595959"/><w:sz w:val="18"/><w:szCs w:val="18"/>')
-    + "</w:styles>"
-)
-
-
-def _numbering(starts: list[int]) -> str:
-    def abstract(abstract_id: int, fmt: str, text: str) -> str:
-        return (
-            f'<w:abstractNum w:abstractNumId="{abstract_id}"><w:multiLevelType w:val="singleLevel"/>'
-            f'<w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="{fmt}"/><w:lvlText w:val="{text}"/>'
-            '<w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum>'
-        )
-
-    nums = ['<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>', '<w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num>']
-    for index, start in enumerate(starts):
-        nums.append(
-            f'<w:num w:numId="{index + 3}"><w:abstractNumId w:val="1"/>'
-            f'<w:lvlOverride w:ilvl="0"><w:startOverride w:val="{start}"/></w:lvlOverride></w:num>'
-        )
-    return _XML_HEAD + (
-        f'<w:numbering xmlns:w="{_NS["w"]}">' + abstract(0, "bullet", "•") + abstract(1, "decimal", "%1.")
-        + "".join(nums) + "</w:numbering>"
-    )
-
-
-def _run(text: str) -> str:
-    return f'<w:r><w:t xml:space="preserve">{xml_text(text)}</w:t></w:r>'
+xml_text = _docx.xml_text
 
 
 def _paragraph(text: str, style: str | None = None, extra_ppr: str = "") -> str:
     ppr = (f'<w:pStyle w:val="{style}"/>' if style else "") + extra_ppr
-    return f"<w:p>{f'<w:pPr>{ppr}</w:pPr>' if ppr else ''}{_run(text)}</w:p>"
-
-
-_EMU_PER_INCH = 914400
-
-
-def _drawing(rel_id: str, number: int, name: str, width_px: int, height_px: int, dpi: float) -> str:
-    width_in, height_in = width_px / dpi, height_px / dpi
-    scale = min(1.0, 6.5 / width_in, 9.0 / height_in)
-    cx, cy = round(width_in * scale * _EMU_PER_INCH), round(height_in * scale * _EMU_PER_INCH)
-    return (
-        '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing>'
-        f'<wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="{cx}" cy="{cy}"/>'
-        '<wp:effectExtent l="0" t="0" r="0" b="0"/>'
-        f'<wp:docPr id="{number}" name="{xml_text(name)}"/>'
-        '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>'
-        '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
-        f'<pic:pic><pic:nvPicPr><pic:cNvPr id="{number}" name="{xml_text(name)}"/><pic:cNvPicPr/></pic:nvPicPr>'
-        f'<pic:blipFill><a:blip r:embed="{rel_id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
-        f'<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm>'
-        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>'
-        "</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>"
-    )
+    run = f'<w:r><w:t xml:space="preserve">{xml_text(text)}</w:t></w:r>'
+    return f"<w:p>{f'<w:pPr>{ppr}</w:pPr>' if ppr else ''}{run}</w:p>"
 
 
 def to_docx(document: Document, output, page_breaks: bool = True) -> None:
     """Write a .docx package by hand (WordprocessingML); `output` is a path or a binary file."""
-    from PIL import Image
-
-    body: list[str] = []
-    media: list[tuple[str, bytes]] = []  # (file name in word/media, bytes)
-    rels: list[str] = [
-        f'<Relationship Id="rId1" Type="{_REL}/styles" Target="styles.xml"/>',
-        f'<Relationship Id="rId2" Type="{_REL}/numbering" Target="numbering.xml"/>',
-    ]
-    starts: list[int] = []
+    package = _docx.Package()
+    body = package.body
+    num_id = 2
 
     def add_image(data: bytes, extension: str, label: str, dpi: float) -> None:
-        number = len(media) + 1
-        name = f"image{number}.{extension}"
-        media.append((name, data))
-        rel_id = f"rId{len(rels) + 1}"
-        rels.append(f'<Relationship Id="{rel_id}" Type="{_REL}/image" Target="media/{name}"/>')
-        with Image.open(io.BytesIO(data)) as picture:
-            width, height = picture.size
-        body.append(_drawing(rel_id, number, label, width, height, dpi))
+        width, height = _docx.image_size(data)
+        width_in, height_in = width / dpi, height / dpi
+        scale = min(1.0, 6.5 / width_in, 9.0 / height_in)
+        cx, cy = round(width_in * scale * _docx.EMU_PER_INCH), round(height_in * scale * _docx.EMU_PER_INCH)
+        body.append(f'<w:p><w:pPr><w:jc w:val="center"/></w:pPr>{package.picture(data, extension, label, cx, cy)}</w:p>')
 
     for index, page in enumerate(document.pages):
         if index and page_breaks:
-            body.append('<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
+            body.append(_docx.PAGE_BREAK)
         previous: Block | None = None
         for block in page.blocks:
             if block.type == "heading":
                 style = "Title" if block.level == 0 else f"Heading{min(3, block.level or 1)}"
                 body.append(_paragraph(block.text, style))
             elif block.type == "list" and block.ordered:
-                new_list = not (previous is not None and previous.type == "list" and previous.ordered)
-                if new_list:
-                    starts.append(block.number or 1)
-                num_id = len(starts) + 2
+                if not (previous is not None and previous.type == "list" and previous.ordered):
+                    num_id = package.restart_numbering(block.number or 1)
                 body.append(_paragraph(
                     block.text, "ListNumber", f'<w:numPr><w:ilvl w:val="0"/><w:numId w:val="{num_id}"/></w:numPr>'
                 ))
             elif block.type == "list":
                 body.append(_paragraph(block.text, "ListBullet"))
             elif block.type == "figure" and block.image:
-                add_image(block.image, "png", f"Figure {len(media) + 1}", page.dpi)
+                add_image(block.image, "png", f"Figure {len(package.media) + 1}", page.dpi)
             elif block.text:
                 body.append(_paragraph(block.text))
             previous = block
         if page.image is not None:
             add_image(page.image, "jpeg", f"Page {page.number}", page.dpi)
             body.append(_paragraph(f"Page {page.number} as scanned", "Caption", '<w:jc w:val="center"/>'))
-    if not body:
-        body.append("<w:p/>")
-
-    namespaces = " ".join(f'xmlns:{prefix}="{uri}"' for prefix, uri in _NS.items())
-    section = (
-        '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/>'
-        '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>'
-        "</w:sectPr>"
-    )
-    document_xml = _XML_HEAD + f"<w:document {namespaces}><w:body>{''.join(body)}{section}</w:body></w:document>"
-    document_rels = _XML_HEAD + (
-        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + "".join(rels) + "</Relationships>"
-    )
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    core = _XML_HEAD + (
-        '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
-        'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" '
-        'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
-        f"<dc:title>{xml_text(document.title[:255])}</dc:title><dc:creator>doctools</dc:creator>"
-        f'<dcterms:created xsi:type="dcterms:W3CDTF">{now}</dcterms:created>'
-        f'<dcterms:modified xsi:type="dcterms:W3CDTF">{now}</dcterms:modified>'
-        "</cp:coreProperties>"
-    )
-    app = _XML_HEAD + (
-        '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">'
-        "<Application>doctools</Application></Properties>"
-    )
-    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as package:
-        package.writestr("[Content_Types].xml", _CONTENT_TYPES)
-        package.writestr("_rels/.rels", _ROOT_RELS)
-        package.writestr("word/document.xml", document_xml)
-        package.writestr("word/styles.xml", _STYLES)
-        package.writestr("word/numbering.xml", _numbering(starts))
-        package.writestr("word/_rels/document.xml.rels", document_rels)
-        package.writestr("docProps/core.xml", core)
-        package.writestr("docProps/app.xml", app)
-        for name, data in media:
-            package.writestr(f"word/media/{name}", data, compress_type=zipfile.ZIP_STORED)
+    package.save(output, document.title)
 
 
 def write(document: Document, output: Path | None, fmt: str, page_breaks: bool = True) -> list[Path]:
