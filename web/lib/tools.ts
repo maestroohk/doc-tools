@@ -211,7 +211,7 @@ const ALL_TOOLS: Tool[] = [
     category: "edit",
     summary: "Bake form fields and comments into the page so they can't be changed.",
     keywords: ["flatten", "lock", "forms", "annotations", "comments", "bake", "final"],
-    status: "soon",
+    status: "new",
   },
 
   // ---- Convert ----
