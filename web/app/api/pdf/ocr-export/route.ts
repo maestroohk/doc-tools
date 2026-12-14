@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { doctools, saveUpload, withWorkspace } from "@/lib/doctools";
-import { SUMMARY_HEADER, handleError, isPageSpec, problem, summaryOf, text } from "@/lib/route";
+import { saveUpload } from "@/lib/doctools";
+import { job } from "@/lib/jobs";
+import { isPageSpec, problem, summaryOf, text } from "@/lib/route";
 
 export const runtime = "nodejs";
 export const maxDuration = 600;
@@ -25,6 +26,7 @@ const TYPES: Record<string, string> = {
  * lang, pages, images (none | figures | pages), password, forceOcr, pageBreaks (default true),
  * preview ("true": answer with JSON holding the file as base64 plus the recognised text for the preview).
  * Markdown with pictures comes back as a .zip holding the .md and its images.
+ * With stream=1, streams progress instead (see lib/jobs.ts).
  */
 export async function POST(request: Request) {
   const form = await request.formData();
@@ -55,8 +57,16 @@ export async function POST(request: Request) {
   const extension = zipped ? "zip" : format;
   const name = `${stem}.${extension}`;
 
-  try {
-    return await withWorkspace(async (dir) => {
+  // Show the user's file names instead of the temporary ones.
+  const message = (text: string) =>
+    text
+      .replace(/image-(\d+)\.[a-z0-9]+/gi, (_, i) => files[Number(i)]?.name ?? "image")
+      .replace(/input\.pdf/g, files[0].name);
+
+  return job(
+    form,
+    request.signal,
+    async ({ dir, run }) => {
       const inputs: string[] = [];
       for (const [i, file] of files.entries()) {
         const ext = pdfs.length ? ".pdf" : (IMAGE_EXT.exec(file.name)?.[0].toLowerCase() ?? ".png");
@@ -70,36 +80,16 @@ export async function POST(request: Request) {
       if (!pageBreaks) args.push("--no-page-breaks");
       if (password) args.push(`--password=${password}`);
       if (preview && format !== "json") args.push("--preview-json", previewPath);
-      const summary = summaryOf(await doctools(args));
-      const bytes = await readFile(output);
+      const summary = summaryOf(await run(args));
 
-      if (format === "json") {
-        return new Response(new Uint8Array(bytes), {
-          headers: { "Content-Type": TYPES.json, [SUMMARY_HEADER]: encodeURIComponent(summary) },
-        });
-      }
+      if (format === "json") return { data: JSON.parse(await readFile(output, "utf-8")) };
       if (preview) {
+        const bytes = await readFile(output);
         const recognised = existsSync(previewPath) ? JSON.parse(await readFile(previewPath, "utf-8")) : null;
-        return Response.json(
-          { name, type: TYPES[extension], summary, data: bytes.toString("base64"), preview: recognised },
-          { headers: { [SUMMARY_HEADER]: encodeURIComponent(summary) } },
-        );
+        return { data: { name, type: TYPES[extension], summary, data: bytes.toString("base64"), preview: recognised } };
       }
-      return new Response(new Uint8Array(bytes), {
-        headers: {
-          "Content-Type": TYPES[extension],
-          "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}`,
-          [SUMMARY_HEADER]: encodeURIComponent(summary),
-        },
-      });
-    });
-  } catch (error) {
-    if (error instanceof Error) {
-      // Show the user's file names instead of the temporary ones.
-      error.message = error.message
-        .replace(/image-(\d+)\.[a-z0-9]+/gi, (_, i) => files[Number(i)]?.name ?? "image")
-        .replace(/input\.pdf/g, files[0].name);
-    }
-    return handleError(error);
-  }
+      return { file: output, name, summary };
+    },
+    { message },
+  );
 }

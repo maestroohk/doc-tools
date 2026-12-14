@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import MultiFileDropzone from "@/components/MultiFileDropzone";
 import CopyButton from "@/components/CopyButton";
+import JobProgress from "@/components/JobProgress";
+import { useJob } from "@/lib/useJob";
 import styles from "./OcrExport.module.css";
 
 type Output = "pdf" | "docx" | "md" | "txt";
@@ -154,8 +156,8 @@ export default function OcrExport({ file = null, password = "", lang, pages = ""
   const [ownLang, setOwnLang] = useState("eng");
   const [languages, setLanguages] = useState<string[] | null>(null);
   const [engineError, setEngineError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
+  const job = useJob();
+  const busy = job.running;
   const [status, setStatus] = useState<{ kind: "info" | "error" | "ok"; text: string } | null>(null);
   const [result, setResult] = useState<Result | null>(null);
 
@@ -176,13 +178,6 @@ export default function OcrExport({ file = null, password = "", lang, pages = ""
       })
       .catch(() => setEngineError("Could not reach the server"));
   }, [standalone]);
-
-  useEffect(() => {
-    if (!busy) return;
-    const start = Date.now();
-    const timer = setInterval(() => setElapsed(Math.round((Date.now() - start) / 1000)), 500);
-    return () => clearInterval(timer);
-  }, [busy]);
 
   useEffect(() => () => void (result && URL.revokeObjectURL(result.url)), [result]);
 
@@ -216,8 +211,6 @@ export default function OcrExport({ file = null, password = "", lang, pages = ""
 
   async function convert() {
     if (!sources.length || effectiveOutput === "pdf") return;
-    setBusy(true);
-    setElapsed(0);
     setResult(null);
     const count = isPdf ? "the PDF" : `${sources.length} image${sources.length === 1 ? "" : "s"}`;
     setStatus({ kind: "info", text: `Reading text in ${count}…` });
@@ -233,7 +226,11 @@ export default function OcrExport({ file = null, password = "", lang, pages = ""
       form.append("preview", "true");
       const pw = usingOwn ? ownPassword : password;
       if (isPdf && pw) form.append("password", pw);
-      const response = await fetch("/api/pdf/ocr-export", { method: "POST", body: form });
+      const response = await job.start(form, "/api/pdf/ocr-export");
+      if (!response) {
+        setStatus({ kind: "info", text: "Cancelled" });
+        return;
+      }
       const data = await response.json().catch(() => ({ error: response.statusText }));
       if (!response.ok) {
         const message = String(data.error ?? response.statusText);
@@ -245,8 +242,6 @@ export default function OcrExport({ file = null, password = "", lang, pages = ""
       setStatus({ kind: "ok", text: `Ready: ${data.name}${data.summary ? ` (${data.summary})` : ""}` });
     } catch (error) {
       setStatus({ kind: "error", text: (error as Error).message });
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -259,7 +254,7 @@ export default function OcrExport({ file = null, password = "", lang, pages = ""
   const engineMissing = standalone && engineError;
 
   return (
-    <div className={standalone ? styles.standalone : styles.panel}>
+    <div id="ocr-export" className={standalone ? styles.standalone : styles.panel}>
       {!standalone && (
         <h2 className={styles.heading}>{file || usingOwn ? "Get the text as…" : "Photos or images of pages?"}</h2>
       )}
@@ -391,7 +386,6 @@ export default function OcrExport({ file = null, password = "", lang, pages = ""
                 <input type="checkbox" checked={pageBreaks} onChange={(event) => setPageBreaks(event.target.checked)} />
                 Page breaks
               </label>
-              <span className="summary">{busy ? `Working… ${elapsed}s` : ""}</span>
               <button className="primary" disabled={busy} onClick={convert}>
                 {busy ? "Reading text…" : "Convert"}
               </button>
@@ -400,7 +394,8 @@ export default function OcrExport({ file = null, password = "", lang, pages = ""
         </>
       )}
 
-      {status && (
+      <JobProgress job={job} starting="Uploading and preparing pages…" />
+      {status && !busy && (
         <p className={`status ${status.kind}`} role={status.kind === "error" ? "alert" : "status"}>
           {status.text}
         </p>

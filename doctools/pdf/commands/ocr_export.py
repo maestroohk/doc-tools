@@ -5,13 +5,14 @@ import json
 import sys
 from pathlib import Path
 
+from doctools import progress
 from doctools.errors import DocToolsError
 from doctools.pdf import ocr_export as ops
 from doctools.pdf.cliutil import PAGE_HELP
 
 
-def _progress(done: int, total: int) -> None:
-    print(f"Step {done} of {total}", file=sys.stderr, flush=True)
+# Friendly "Step n of N" lines for people, and the machine lines the web progress bar reads.
+_progress = progress.step("Step {done} of {total}")
 
 
 def _format(args: argparse.Namespace) -> str:

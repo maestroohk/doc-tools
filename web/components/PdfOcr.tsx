@@ -144,7 +144,9 @@ export default function PdfOcr() {
               Re-read pages that already have text
             </label>
             <TileSizeControl size={tiles.size} onChange={tiles.choose} />
-            <span className="summary">{`${included.size} of ${total} pages`}</span>
+            <span className="summary">
+              {`${included.size} of ${total} pages`} · <a href="#ocr-export">Get Word or Markdown instead</a>
+            </span>
             <button className="primary" disabled={busy || !included.size || !engine} onClick={run}>
               {busy ? "Reading text…" : "Make searchable"}
             </button>
