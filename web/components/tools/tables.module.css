@@ -1,0 +1,55 @@
+.list {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.table {
+  margin: 0;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.table figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.table figcaption span {
+  color: var(--muted);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.scroll table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.scroll th,
+.scroll td {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scroll th {
+  font-weight: 600;
+}
+
+.more {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}

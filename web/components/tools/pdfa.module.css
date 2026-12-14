@@ -1,0 +1,49 @@
+.result {
+  margin: 16px 0;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.head a {
+  color: var(--ink);
+}
+
+.checks {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checks li {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+.mark {
+  flex: 0 0 72px;
+  color: var(--muted);
+}
+
+.ok .mark {
+  color: var(--ok);
+}
+
+.warn .mark {
+  color: var(--danger);
+}
+
+.note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}

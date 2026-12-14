@@ -203,7 +203,6 @@ const ALL_TOOLS: Tool[] = [
     category: "convert",
     summary: "Find tables in a PDF and save them as an Excel workbook or CSV files.",
     keywords: ["excel", "xlsx", "csv", "spreadsheet", "table", "extract"],
-    status: "soon",
   },
   {
     slug: "pdfa",
@@ -212,7 +211,6 @@ const ALL_TOOLS: Tool[] = [
     summary: "Convert to PDF/A, the long-term archive format courts and governments ask for.",
     keywords: ["archive", "pdf/a", "pdfa", "court", "filing", "long-term"],
     requires: ["Ghostscript"],
-    status: "soon",
   },
 
   // ---- Security & privacy ----
