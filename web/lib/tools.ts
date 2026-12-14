@@ -267,7 +267,7 @@ const ALL_TOOLS: Tool[] = [
     category: "security",
     summary: "Black out text or areas and permanently delete what's underneath.",
     keywords: ["redact", "black out", "censor", "hide", "remove text", "privacy", "gdpr", "pii"],
-    status: "soon",
+    status: "new",
   },
 
   // ---- Inspect ----
