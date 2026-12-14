@@ -33,6 +33,9 @@ PAPER = {
 FITS = ["contain", "cover", "stretch"]
 ORIENTATIONS = ["auto", "portrait", "landscape"]
 
+# Marked-content tag Acrobat uses for watermarks; `doctools pdf unwatermark` removes these blocks.
+WATERMARK_BDC = "/Artifact <</Type /Pagination /Subtype /Watermark>> BDC"
+
 _BOLD = "Helvetica-Bold"
 _REGULAR = "Helvetica"
 
@@ -113,7 +116,7 @@ def watermark(
             name = draw.add_resource(page, "/XObject", "DTWmIm", image_ref)
             body = _image_mark(name, pixel_w / pixel_h, size, angle, position, width, height)
             content = f"{draw.cm(to_user)}\n/{gs} gs\n{body}"
-        draw.add_content(writer, page, content, behind=behind)
+        draw.add_content(writer, page, f"{WATERMARK_BDC}\nq\n{content}\nQ\nEMC", behind=behind)
     ops._write(writer, output)
     return len(selected)
 

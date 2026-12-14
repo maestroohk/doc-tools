@@ -152,6 +152,14 @@ const ALL_TOOLS: Tool[] = [
     keywords: ["stamp", "confidential", "draft", "copy", "paid", "logo", "overlay"],
   },
   {
+    slug: "remove-watermark",
+    name: "Remove watermark",
+    category: "edit",
+    summary: "Take out watermarks and stamps that were added to a PDF, like DRAFT or CONFIDENTIAL.",
+    keywords: ["unwatermark", "remove stamp", "delete watermark", "draft", "confidential", "clean"],
+    status: "new",
+  },
+  {
     slug: "page-numbers",
     name: "Page numbers",
     category: "edit",

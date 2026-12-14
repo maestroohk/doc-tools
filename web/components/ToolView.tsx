@@ -17,6 +17,7 @@ import SplitSpreadsTool from "@/components/tools/split-spreads";
 import BarcodesTool from "@/components/tools/barcodes";
 import SplitStackTool from "@/components/tools/split-stack";
 import WatermarkTool from "@/components/tools/watermark";
+import RemoveWatermarkTool from "@/components/tools/remove-watermark";
 import PageNumbersTool from "@/components/tools/page-numbers";
 import ResizeTool from "@/components/tools/resize";
 import CropTool from "@/components/tools/crop";
@@ -51,6 +52,7 @@ const VIEWS: Record<string, ComponentType> = {
   "barcodes": BarcodesTool,
   "split-stack": SplitStackTool,
   "watermark": WatermarkTool,
+  "remove-watermark": RemoveWatermarkTool,
   "page-numbers": PageNumbersTool,
   "resize": ResizeTool,
   "crop": CropTool,
